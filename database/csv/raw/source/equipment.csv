@@ -1,0 +1,61 @@
+id,name,serial_number,status,type
+1,Projector,EQ-425263,in_service,video
+2,Wireless microphone,EQ-043360,in_service,video
+3,Projector,EQ-682845,in_service,stage
+4,Mixing desk,EQ-816735,in_service,audio
+5,Projector,EQ-295233,in_service,stage
+6,LED screen,EQ-697581,in_service,audio
+7,Wireless microphone,EQ-849832,in_service,stage
+8,Wireless microphone,EQ-873293,in_service,video
+9,Wireless microphone,EQ-797022,in_service,video
+10,Wireless microphone,EQ-384726,in_service,stage
+11,Wireless microphone,EQ-716976,in_service,stage
+12,Mixing desk,EQ-269039,in_service,audio
+13,LED screen,EQ-116261,in_service,stage
+14,Projector,EQ-060747,in_repair,audio
+15,Wireless microphone,EQ-831616,retired,audio
+16,Camera,EQ-709053,in_service,video
+17,LED screen,EQ-641945,in_service,audio
+18,Projector,EQ-613714,in_repair,video
+19,Mixing desk,EQ-982524,in_service,stage
+20,LED screen,EQ-394366,in_service,audio
+21,LED screen,EQ-057196,retired,audio
+22,Mixing desk,EQ-576473,in_service,stage
+23,Camera,EQ-387881,in_service,stage
+24,Mixing desk,EQ-907585,in_service,audio
+25,Projector,EQ-832227,in_service,video
+26,Projector,EQ-976483,in_service,video
+27,Lectern,EQ-692550,in_service,audio
+28,Lectern,EQ-766321,in_service,audio
+29,LED screen,EQ-829081,in_service,stage
+30,Projector,EQ-029375,in_service,audio
+31,Mixing desk,EQ-316585,in_service,stage
+32,Mixing desk,EQ-381787,in_service,stage
+33,Camera,EQ-843554,in_service,audio
+34,Camera,EQ-365260,in_service,video
+35,Projector,EQ-090418,in_service,video
+36,Projector,EQ-571382,in_service,stage
+37,Projector,EQ-682171,in_service,video
+38,Lectern,EQ-141005,in_service,video
+39,Lectern,EQ-322581,in_service,stage
+40,Wireless microphone,EQ-680798,in_service,audio
+41,Mixing desk,EQ-335913,in_repair,stage
+42,Projector,EQ-242058,in_service,stage
+43,Wireless microphone,EQ-775890,in_service,video
+44,Mixing desk,EQ-271679,in_service,stage
+45,Lectern,EQ-857995,in_service,video
+46,Projector,EQ-450352,in_service,audio
+47,Camera,EQ-167094,in_service,video
+48,Camera,EQ-644378,retired,video
+49,Projector,EQ-816871,in_service,audio
+50,Wireless microphone,EQ-852258,in_service,stage
+51,Camera,EQ-601782,in_service,stage
+52,Lectern,EQ-168863,in_service,stage
+53,Camera,EQ-660601,in_service,audio
+54,Lectern,EQ-524436,in_service,video
+55,Projector,EQ-405048,in_service,stage
+56,Wireless microphone,EQ-483920,in_service,audio
+57,Projector,EQ-533383,in_service,stage
+58,Wireless microphone,EQ-099503,in_service,audio
+59,LED screen,EQ-174996,in_service,video
+60,Lectern,EQ-086673,in_service,video

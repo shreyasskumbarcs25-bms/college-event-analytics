@@ -1,0 +1,11 @@
+event_id,title,description,start_time,end_time,status,organizer_id,venue_id
+1,Platform Engineering Day,Keynotes and networking,2024-05-22 11:44:21,2024-05-22 18:58:37,completed,27,12
+2,Platform Engineering Day,"One day, one track",2025-12-27 07:33:26,2025-12-27 12:08:39,completed,26,24
+3,UX Research Summit,Keynotes and networking,2025-08-16 09:30:14,2025-08-16 18:10:29,completed,29,20
+4,Frontend Forum,Hands-on workshops,2022-12-18 15:25:40,2022-12-18 23:56:00,completed,68,7
+5,Women in Tech Forum,Hands-on workshops,2022-07-01 09:33:04,2022-07-01 14:33:38,completed,53,9
+6,Data Engineering Summit,Two tracks and a workshop day,2023-12-19 12:25:45,2023-12-19 22:12:21,completed,44,3
+7,DevOps Days,Hands-on workshops,2023-11-01 17:45:02,2023-11-02 01:59:24,completed,13,13
+8,Design Systems Conference,Hands-on workshops,2022-06-18 11:16:25,2022-06-18 20:06:57,completed,38,23
+9,Open Source Summit,Hands-on workshops,2025-01-09 07:26:53,2025-01-09 13:44:40,completed,48,18
+10,Analytics Live,Hands-on workshops,2023-09-21 08:04:00,2023-09-21 16:57:00,completed,7,19

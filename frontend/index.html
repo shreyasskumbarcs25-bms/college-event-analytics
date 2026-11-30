@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>College Event Registration & Participation Analytics System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon">🎓</span>
+                    <span class="logo-text">College Events</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul class="nav-list">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link active" data-page="dashboard">
+                            <span class="nav-icon">📊</span>
+                            <span class="nav-label">Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-page="events">
+                            <span class="nav-icon">📅</span>
+                            <span class="nav-label">Events</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-page="students">
+                            <span class="nav-icon">👥</span>
+                            <span class="nav-label">Students</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-page="registrations">
+                            <span class="nav-icon">📝</span>
+                            <span class="nav-label">Registrations</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-page="attendance">
+                            <span class="nav-icon">✅</span>
+                            <span class="nav-label">Attendance</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-page="analytics">
+                            <span class="nav-icon">📈</span>
+                            <span class="nav-label">Analytics</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="db-status" id="dbStatus">
+                    <span class="status-indicator offline"></span>
+                    <span class="status-text">Database Offline</span>
+                </div>
+                <div class="app-version">v1.0.0</div>
+            </div>
+        </aside>
+
+        <div class="main-wrapper">
+            <header class="top-header">
+                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+                    <span class="hamburger"></span>
+                </button>
+                <div class="header-content">
+                    <h1 class="page-title" id="pageTitle">Dashboard</h1>
+                    <p class="page-subtitle" id="pageSubtitle">Overview of college events and registrations</p>
+                </div>
+                <div class="header-actions">
+                    <div class="current-date" id="currentDate"></div>
+                </div>
+            </header>
+
+            <main class="main-content" id="mainContent">
+                <!-- Dashboard Page -->
+                <section class="page" id="page-dashboard">
+                    <div class="stats-grid" id="statsGrid">
+                        <div class="stat-card">
+                            <div class="stat-icon students">👥</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="statStudents">—</div>
+                                <div class="stat-label">Total Students</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon events">📅</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="statEvents">—</div>
+                                <div class="stat-label">Total Events</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon registrations">📝</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="statRegistrations">—</div>
+                                <div class="stat-label">Total Registrations</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon attendance">✅</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="statAttendance">—</div>
+                                <div class="stat-label">Total Attendance</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon revenue">💰</div>
+                            <div class="stat-content">
+                                <div class="stat-value" id="statRevenue">—</div>
+                                <div class="stat-label">Total Revenue</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="dashboard-card">
+                            <div class="card-header">
+                                <h3>Recent Events</h3>
+                                <a href="#" class="view-all" data-page="events">View All</a>
+                            </div>
+                            <div class="table-container">
+                                <table class="data-table" id="recentEventsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Event</th>
+                                            <th>Venue</th>
+                                            <th>Date</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentEventsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="dashboard-card">
+                            <div class="card-header">
+                                <h3>Popular Events</h3>
+                                <a href="#" class="view-all" data-page="analytics">View All</a>
+                            </div>
+                            <div class="table-container">
+                                <table class="data-table" id="popularEventsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Event</th>
+                                            <th>Registrations</th>
+                                            <th>Venue</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="popularEventsBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-grid">
+                        <div class="dashboard-card full-width">
+                            <div class="card-header">
+                                <h3>Department Participation</h3>
+                            </div>
+                            <div class="table-container">
+                                <table class="data-table" id="deptParticipationTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Department</th>
+                                            <th>Students</th>
+                                            <th>Registrations</th>
+                                            <th>Participating</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="deptParticipationBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="offline-notice" id="offlineNotice">
+                        <div class="notice-icon">ℹ️</div>
+                        <div class="notice-content">
+                            <h4>Database Connection Not Configured</h4>
+                            <p>MySQL connectivity has not been configured yet. Live data from the database is currently unavailable. The dashboard shows placeholder values. Configure the database connection in <code>.env</code> and enable live API mode to load real statistics.</p>
+                            <button class="btn btn-primary" id="checkDbBtn">Check Database Status</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Events Page -->
+                <section class="page hidden" id="page-events">
+                    <div class="page-header">
+                        <div>
+                            <h2>Events Management</h2>
+                            <p>Manage college events, venues, and ticket categories</p>
+                        </div>
+                        <button class="btn btn-primary" id="addEventBtn">
+                            <span class="btn-icon">➕</span> Add Event
+                        </button>
+                    </div>
+
+                    <div class="filters-bar">
+                        <input type="text" class="search-input" id="eventsSearch" placeholder="Search events...">
+                        <select class="filter-select" id="eventsStatusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="planned">Planned</option>
+                            <option value="ongoing">Ongoing</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="eventsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Venue</th>
+                                    <th>Organizer</th>
+                                    <th>Start Time</th>
+                                    <th>End Time</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eventsTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination" id="eventsPagination"></div>
+                </section>
+
+                <!-- Students Page -->
+                <section class="page hidden" id="page-students">
+                    <div class="page-header">
+                        <div>
+                            <h2>Student Management</h2>
+                            <p>Manage student profiles and department assignments</p>
+                        </div>
+                        <button class="btn btn-primary" id="addStudentBtn">
+                            <span class="btn-icon">➕</span> Add Student
+                        </button>
+                    </div>
+
+                    <div class="filters-bar">
+                        <input type="text" class="search-input" id="studentsSearch" placeholder="Search by name or email...">
+                        <select class="filter-select" id="studentsDeptFilter">
+                            <option value="">All Departments</option>
+                        </select>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="studentsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Department</th>
+                                    <th>Year</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination" id="studentsPagination"></div>
+                </section>
+
+                <!-- Registrations Page -->
+                <section class="page hidden" id="page-registrations">
+                    <div class="page-header">
+                        <div>
+                            <h2>Registration Management</h2>
+                            <p>View and manage student event registrations</p>
+                        </div>
+                        <button class="btn btn-primary" id="addRegistrationBtn">
+                            <span class="btn-icon">➕</span> New Registration
+                        </button>
+                    </div>
+
+                    <div class="filters-bar">
+                        <input type="text" class="search-input" id="registrationsSearch" placeholder="Search by student name...">
+                        <select class="filter-select" id="registrationsEventFilter">
+                            <option value="">All Events</option>
+                        </select>
+                        <select class="filter-select" id="registrationsStatusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="pending">Pending</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="registrationsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Student</th>
+                                    <th>Event</th>
+                                    <th>Ticket</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="registrationsTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination" id="registrationsPagination"></div>
+                </section>
+
+                <!-- Attendance Page -->
+                <section class="page hidden" id="page-attendance">
+                    <div class="page-header">
+                        <div>
+                            <h2>Attendance Management</h2>
+                            <p>Record and manage event attendance</p>
+                        </div>
+                        <button class="btn btn-primary" id="addAttendanceBtn">
+                            <span class="btn-icon">➕</span> Mark Attendance
+                        </button>
+                    </div>
+
+                    <div class="filters-bar">
+                        <input type="text" class="search-input" id="attendanceSearch" placeholder="Search by student name...">
+                        <select class="filter-select" id="attendanceEventFilter">
+                            <option value="">All Events</option>
+                        </select>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="data-table" id="attendanceTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Student</th>
+                                    <th>Event</th>
+                                    <th>Check-in Time</th>
+                                    <th>Checked By</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendanceTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination" id="attendancePagination"></div>
+                </section>
+
+                <!-- Analytics Page -->
+                <section class="page hidden" id="page-analytics">
+                    <div class="page-header">
+                        <h2>Analytics & Reports</h2>
+                        <p>Insights on participation, attendance, and revenue</p>
+                    </div>
+
+                    <div class="analytics-grid">
+                        <div class="analytics-card">
+                            <h3>Department Participation</h3>
+                            <div class="table-container">
+                                <table class="data-table" id="analyticsDeptTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Department</th>
+                                            <th>Total Students</th>
+                                            <th>Registrations</th>
+                                            <th>Participating</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="analyticsDeptBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="analytics-card">
+                            <h3>Event Popularity</h3>
+                            <div class="table-container">
+                                <table class="data-table" id="analyticsEventTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Event</th>
+                                            <th>Registrations</th>
+                                            <th>Unique Students</th>
+                                            <th>Venue</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="analyticsEventBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="analytics-card">
+                            <h3>Attendance Analysis</h3>
+                            <div class="table-container">
+                                <table class="data-table" id="analyticsAttendanceTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Event</th>
+                                            <th>Registered</th>
+                                            <th>Attended</th>
+                                            <th>Percentage</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="analyticsAttendanceBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="analytics-card">
+                            <h3>Revenue Analysis</h3>
+                            <div class="table-container">
+                                <table class="data-table" id="analyticsRevenueTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Event</th>
+                                            <th>Registrations</th>
+                                            <th>Revenue</th>
+                                            <th>Avg Payment</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="analyticsRevenueBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="analytics-card">
+                            <h3>Payment Methods</h3>
+                            <div class="table-container">
+                                <table class="data-table" id="analyticsPaymentTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Method</th>
+                                            <th>Count</th>
+                                            <th>Total Amount</th>
+                                            <th>Avg Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="analyticsPaymentBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Modals -->
+        <div class="modal-overlay hidden" id="modalOverlay"></div>
+
+        <div class="modal hidden" id="eventModal">
+            <div class="modal-header">
+                <h3 id="eventModalTitle">Add Event</h3>
+                <button class="modal-close" id="eventModalClose">&times;</button>
+            </div>
+            <form class="modal-form" id="eventForm">
+                <input type="hidden" name="event_id" id="eventId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eventTitle">Title *</label>
+                        <input type="text" name="title" id="eventTitle" required maxlength="150">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eventDescription">Description</label>
+                        <textarea name="description" id="eventDescription" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eventStartTime">Start Time *</label>
+                        <input type="datetime-local" name="start_time" id="eventStartTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventEndTime">End Time *</label>
+                        <input type="datetime-local" name="end_time" id="eventEndTime" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eventStatus">Status</label>
+                        <select name="status" id="eventStatus">
+                            <option value="planned">Planned</option>
+                            <option value="ongoing">Ongoing</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="eventOrganizer">Organizer *</label>
+                        <select name="organizer_id" id="eventOrganizer" required>
+                            <option value="">Select Organizer</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="eventVenue">Venue *</label>
+                        <select name="venue_id" id="eventVenue" required>
+                            <option value="">Select Venue</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="eventModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Event</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal hidden" id="studentModal">
+            <div class="modal-header">
+                <h3 id="studentModalTitle">Add Student</h3>
+                <button class="modal-close" id="studentModalClose">&times;</button>
+            </div>
+            <form class="modal-form" id="studentForm">
+                <input type="hidden" name="student_id" id="studentId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="studentFirstName">First Name *</label>
+                        <input type="text" name="first_name" id="studentFirstName" required maxlength="80">
+                    </div>
+                    <div class="form-group">
+                        <label for="studentLastName">Last Name *</label>
+                        <input type="text" name="last_name" id="studentLastName" required maxlength="80">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="studentEmail">Email *</label>
+                        <input type="email" name="email" id="studentEmail" required maxlength="160">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="studentPhone">Phone</label>
+                        <input type="text" name="phone" id="studentPhone" maxlength="30">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="studentDepartment">Department *</label>
+                        <select name="department_id" id="studentDepartment" required>
+                            <option value="">Select Department</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="studentYear">Year of Study *</label>
+                        <select name="year_of_study" id="studentYear" required>
+                            <option value="">Select Year</option>
+                            <option value="1">1st Year</option>
+                            <option value="2">2nd Year</option>
+                            <option value="3">3rd Year</option>
+                            <option value="4">4th Year</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="studentModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Student</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal hidden" id="registrationModal">
+            <div class="modal-header">
+                <h3 id="registrationModalTitle">New Registration</h3>
+                <button class="modal-close" id="registrationModalClose">&times;</button>
+            </div>
+            <form class="modal-form" id="registrationForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="regStudent">Student *</label>
+                        <select name="student_id" id="regStudent" required>
+                            <option value="">Select Student</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="regTicket">Ticket *</label>
+                        <select name="ticket_id" id="regTicket" required>
+                            <option value="">Select Ticket</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="regTime">Registration Time</label>
+                        <input type="datetime-local" name="registration_time" id="regTime">
+                    </div>
+                    <div class="form-group">
+                        <label for="regStatus">Status</label>
+                        <select name="status" id="regStatus">
+                            <option value="confirmed">Confirmed</option>
+                            <option value="pending">Pending</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="registrationModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Registration</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal hidden" id="attendanceModal">
+            <div class="modal-header">
+                <h3 id="attendanceModalTitle">Mark Attendance</h3>
+                <button class="modal-close" id="attendanceModalClose">&times;</button>
+            </div>
+            <form class="modal-form" id="attendanceForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="attRegistration">Registration *</label>
+                        <select name="registration_id" id="attRegistration" required>
+                            <option value="">Select Registration</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="attCheckinTime">Check-in Time *</label>
+                        <input type="datetime-local" name="checkin_time" id="attCheckinTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="attCheckedBy">Checked By</label>
+                        <select name="checked_by" id="attCheckedBy">
+                            <option value="">Select Coordinator</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="attendanceModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Record Attendance</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal hidden" id="confirmModal">
+            <div class="modal-header">
+                <h3>Confirm Action</h3>
+                <button class="modal-close" id="confirmModalClose">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">Are you sure you want to proceed?</p>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" id="confirmModalCancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmModalConfirm">Confirm</button>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container" id="toastContainer"></div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

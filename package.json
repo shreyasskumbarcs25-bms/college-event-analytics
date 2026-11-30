@@ -1,0 +1,28 @@
+{
+  "name": "college-event-analytics",
+  "version": "1.0.0",
+  "description": "College Event Registration & Participation Analytics System",
+  "main": "backend/server.js",
+  "scripts": {
+    "dev": "nodemon backend/server.js",
+    "start": "node backend/server.js"
+  },
+  "keywords": [
+    "college",
+    "event",
+    "registration",
+    "analytics",
+    "dbms"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "csv-stringify": "^6.9.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.12.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

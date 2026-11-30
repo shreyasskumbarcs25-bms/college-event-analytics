@@ -1,0 +1,11 @@
+id,description,end_time,event_id,room_id,start_time,title
+1,Talk,2025-01-09 10:07:00,9,112,2025-01-09 08:39:09,Building a design system that lasts
+2,Talk,2023-09-21 09:13:31,10,24,2023-09-21 08:22:01,From prototype to platform
+3,Panel,2023-12-19 14:46:30,6,43,2023-12-19 13:25:03,From prototype to platform
+4,Workshop,2022-06-18 12:24:46,8,150,2022-06-18 11:41:11,What we learned migrating to the cloud
+5,Talk,2022-12-18 17:37:09,4,83,2022-12-18 16:16:05,Pricing experiments that worked
+6,Talk,2023-11-01 20:57:33,7,113,2023-11-01 19:28:34,Lessons from a security incident
+7,Panel,2025-08-16 12:20:34,3,64,2025-08-16 11:08:46,Shipping faster with feature flags
+8,Workshop,2022-07-01 11:59:42,5,136,2022-07-01 10:52:17,Running a remote team
+9,Talk,2025-12-27 09:12:22,2,116,2025-12-27 08:32:06,Q&A with the organisers
+10,Talk,2024-05-22 13:33:02,1,96,2024-05-22 12:53:02,A practical guide to data contracts

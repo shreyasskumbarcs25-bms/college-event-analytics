@@ -1,0 +1,151 @@
+id,capacity,floor,name,venue_id
+1,490,1,Room 201,22
+2,107,3,Room 102,1
+3,69,0,Main Hall,9
+4,892,2,Room 201,1
+5,231,3,Main Hall,3
+6,168,2,Room 101,19
+7,159,2,Workshop Studio,3
+8,76,3,Main Hall,4
+9,53,4,Room 102,18
+10,757,0,Main Hall,5
+11,1080,2,Room 102,15
+12,328,3,Terrace,3
+13,47,0,Room 101,3
+14,126,1,Room 201,1
+15,335,1,Room 201,6
+16,69,1,Terrace,1
+17,965,4,Room 202,8
+18,341,3,Ballroom A,3
+19,170,3,Room 202,7
+20,30,3,Ballroom B,4
+21,560,1,Ballroom A,22
+22,378,4,Main Hall,3
+23,272,2,Terrace,6
+24,700,4,Ballroom A,24
+25,861,3,Ballroom A,1
+26,601,4,Main Hall,1
+27,287,2,Room 102,8
+28,718,1,Main Hall,14
+29,78,1,Room 202,23
+30,57,3,Room 202,12
+31,1026,3,Ballroom B,5
+32,306,0,Ballroom B,1
+33,1039,3,Main Hall,25
+34,473,2,Room 202,3
+35,129,4,Ballroom A,11
+36,101,0,Ballroom B,24
+37,623,4,Auditorium,7
+38,194,3,Room 202,1
+39,439,4,Ballroom B,11
+40,503,3,Room 201,1
+41,1099,2,Room 101,2
+42,699,4,Room 101,13
+43,766,1,Room 201,16
+44,44,1,Room 201,13
+45,487,3,Room 101,23
+46,575,3,Room 202,2
+47,31,1,Ballroom B,8
+48,87,4,Ballroom B,1
+49,55,0,Workshop Studio,10
+50,206,4,Ballroom A,17
+51,710,3,Room 102,4
+52,148,2,Terrace,11
+53,608,1,Ballroom B,3
+54,972,1,Room 201,1
+55,35,1,Room 201,1
+56,373,3,Workshop Studio,14
+57,486,4,Room 102,16
+58,237,0,Workshop Studio,1
+59,30,1,Workshop Studio,24
+60,56,2,Auditorium,19
+61,60,2,Room 202,14
+62,894,1,Room 101,19
+63,30,1,Room 202,8
+64,39,2,Room 101,21
+65,799,0,Room 201,1
+66,950,2,Main Hall,5
+67,492,2,Room 101,12
+68,778,3,Room 102,2
+69,837,3,Auditorium,23
+70,32,3,Room 201,3
+71,175,1,Room 202,2
+72,767,2,Room 102,11
+73,55,1,Workshop Studio,15
+74,198,4,Room 101,13
+75,1149,1,Room 102,6
+76,518,3,Main Hall,2
+77,1047,1,Main Hall,3
+78,1091,4,Main Hall,2
+79,692,1,Room 102,9
+80,31,0,Ballroom A,2
+81,438,2,Room 201,10
+82,751,4,Room 102,13
+83,679,2,Ballroom A,18
+84,523,3,Room 202,18
+85,139,1,Room 101,7
+86,633,2,Room 201,3
+87,153,2,Workshop Studio,10
+88,111,1,Room 201,19
+89,166,1,Room 201,1
+90,802,3,Workshop Studio,1
+91,491,1,Ballroom A,5
+92,128,4,Room 101,11
+93,101,2,Auditorium,10
+94,253,4,Room 201,8
+95,492,3,Room 201,21
+96,141,2,Room 201,9
+97,893,2,Auditorium,7
+98,903,0,Ballroom B,1
+99,116,3,Room 201,25
+100,36,1,Room 101,1
+101,976,2,Main Hall,25
+102,539,4,Ballroom B,17
+103,35,2,Main Hall,16
+104,204,4,Room 201,4
+105,490,1,Room 202,23
+106,956,2,Ballroom A,11
+107,33,4,Room 102,9
+108,39,4,Room 202,3
+109,257,1,Terrace,1
+110,30,1,Room 202,6
+111,52,1,Room 202,21
+112,1111,1,Auditorium,23
+113,607,2,Room 102,14
+114,455,1,Terrace,19
+115,182,0,Ballroom B,1
+116,999,1,Ballroom A,7
+117,248,2,Room 102,10
+118,620,0,Main Hall,22
+119,481,1,Room 201,17
+120,1100,3,Main Hall,8
+121,1082,1,Room 202,5
+122,35,0,Main Hall,13
+123,111,0,Room 201,1
+124,70,3,Room 102,10
+125,46,2,Ballroom B,1
+126,36,0,Ballroom A,8
+127,168,1,Room 202,13
+128,348,3,Room 101,3
+129,514,3,Room 101,1
+130,972,2,Ballroom A,8
+131,280,4,Ballroom B,20
+132,215,1,Room 202,6
+133,698,2,Room 101,5
+134,285,3,Ballroom B,3
+135,216,0,Room 201,2
+136,669,2,Workshop Studio,16
+137,420,1,Terrace,1
+138,103,3,Room 201,3
+139,268,2,Ballroom B,10
+140,329,4,Workshop Studio,11
+141,75,3,Ballroom A,22
+142,741,2,Main Hall,5
+143,156,1,Workshop Studio,21
+144,39,2,Workshop Studio,4
+145,857,3,Workshop Studio,17
+146,215,3,Room 101,1
+147,457,3,Workshop Studio,5
+148,361,4,Terrace,17
+149,107,1,Ballroom B,5
+150,42,2,Main Hall,2

@@ -1,0 +1,26 @@
+venue_id,name,address,capacity,city,state,country,postal_code
+1,Metro Expo Hall,954 Kub Roads,2117,Dallas,TX,United States,75235
+2,Westside Arena,427 Alex Extensions,1619,Detroit,MI,United States,48216
+3,Harborview Convention Center,640 Swift Rue,3828,New York,NY,United States,11431
+4,Seaport Pavilion,8913 Jackson Forges,2549,Philadelphia,PA,United States,19118
+5,Lakeside Pavilion,92449 King Street,3718,Minneapolis,MN,United States,55401
+6,Founders Hall,2448 Wanda Skyway,2015,New York,NY,United States,11272
+7,Garden Court,8057 Stiedemann Drive,2204,New York,NY,United States,11416
+8,Liberty Exhibition Center,376 Railroad Avenue,5348,San Francisco,CA,United States,94177
+9,Capitol Center,8113 Oak Avenue,1754,New York,NY,United States,10114
+10,Grand Plaza Hotel,6462 Gleason Passage,5158,San Francisco,CA,United States,94140
+11,Riverside Conference Center,9782 Providenci Cape,1533,New York,NY,United States,10106
+12,Union Station Hall,469 Carroll Fall,2844,Atlanta,GA,United States,30307
+13,Civic Auditorium,1308 Trantow Summit,3167,Philadelphia,PA,United States,19136
+14,Summit Center,15405 Jennings Fall,6808,Boston,MA,United States,02102
+15,Parkview Center,390 Heidenreich Valleys,4428,Detroit,MI,United States,48265
+16,Pier 9 Hall,73565 Eduardo Lane,1574,Denver,CO,United States,80297
+17,Northgate Forum,58400 Devante Ports,3931,Boston,MA,United States,02113
+18,Ironworks Hall,2109 Mayert Curve,6756,Portland,OR,United States,97205
+19,Canal Street Hall,21068 N High Street,1663,New York,NY,United States,10240
+20,University Union,20020 Bay Street,1556,Los Angeles,CA,United States,90069
+21,Bayfront Center,12197 Gabrielle Park,1693,San Diego,CA,United States,92180
+22,Ridge Conference Center,83581 E Church Street,2303,New York,NY,United States,11427
+23,Old Mill Venue,77967 Bechtelar-Bins Extensions,4413,Miami,FL,United States,33141
+24,Skyline Ballroom,190 E Market Street,1615,Austin,TX,United States,78738
+25,Midtown Loft,9096 Rubye Pass,5002,Austin,TX,United States,78776

@@ -1,0 +1,5 @@
+id,description,name
+1,Registers for events,attendee
+2,Runs events,organizer
+3,Works at events,staff
+4,Runs the platform,admin
