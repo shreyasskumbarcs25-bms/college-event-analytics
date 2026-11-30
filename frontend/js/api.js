@@ -196,6 +196,9 @@ class ApiClient {
     getRegistrationsByStudent(studentId) {
         return this.get(`/students/${studentId}/registrations`);
     }
+    deleteRegistration(id) {
+        return this.delete(`/registrations/${id}`);
+    }
 
     // Attendance APIs
     getAttendance() {

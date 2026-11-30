@@ -5,10 +5,12 @@ const {
     getRegistrationById,
     createRegistration,
     getRegistrationsByEvent,
-    getRegistrationsByStudent
+    getRegistrationsByStudent,
+    deleteRegistration
 } = require('../controllers/registrationController');
 
 router.get('/', getRegistrations);
+router.delete('/:id', deleteRegistration);
 router.get('/:id', getRegistrationById);
 router.post('/', createRegistration);
 router.get('/event/:eventId', getRegistrationsByEvent);

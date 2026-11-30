@@ -40,7 +40,7 @@ class App {
     init() {
         this.bindEvents();
         this.updateDate();
-        this.setInterval(() => this.updateDate(), 60000);
+        setInterval(() => this.updateDate(), 60000);
         this.checkBackendHealth();
         this.loadPage('dashboard');
     }
@@ -66,8 +66,8 @@ class App {
 
         // Close sidebar on overlay click (mobile)
         document.addEventListener('click', (e) => {
-            if (window.innerWidth <= 768 && sidebar.classList.contains('open')) {
-                if (!sidebar.contains(e.target) && !document.getElementById('sidebarToggle').contains(e.target)) {
+            if (window.innerWidth <= 768 && sidebar && sidebar.classList.contains('open')) {
+                if (!sidebar.contains(e.target) && sidebarToggle && !sidebarToggle.contains(e.target)) {
                     sidebar.classList.remove('open');
                 }
             }
@@ -181,22 +181,20 @@ class App {
         const select = document.getElementById(selectId);
         if (select) {
             select.addEventListener('change', (e) => {
-                const key = selectId.replace('Filter', '');
-                this.filters[key] = this.filters[key] || {};
-                if (key === 'events') {
+                if (selectId === 'eventsStatusFilter') {
                     this.filters.events.status = e.target.value;
                     this.pagination.events.page = 1;
-                } else if (key === 'students') {
+                } else if (selectId === 'studentsDeptFilter') {
                     this.filters.students.department = e.target.value;
                     this.pagination.students.page = 1;
-                } else if (key === 'registrations') {
-                    if (selectId === 'registrationsEventFilter') {
-                        this.filters.registrations.event = e.target.value;
-                    } else if (selectId === 'registrationsStatusFilter') {
-                        this.filters.registrations.status = e.target.value;
-                    }
+                } else if (selectId === 'registrationsEventFilter') {
+                    this.filters.registrations.event = e.target.value;
                     this.pagination.registrations.page = 1;
-                } else if (key === 'attendance') {
+                } else if (selectId === 'registrationsStatusFilter') {
+                    this.filters.registrations.status = e.target.value;
+                    this.pagination.registrations.page = 1;
+                } else if (selectId === 'attendanceEventFilter') {
+                    this.filters.attendance = this.filters.attendance || {};
                     this.filters.attendance.event = e.target.value;
                     this.pagination.attendance.page = 1;
                 }
@@ -428,7 +426,9 @@ class App {
                     );
                 }
                 if (this.filters.events.status) {
-                    events = events.filter(e => e.status === this.filters.events.status);
+                    events = events.filter(e =>
+                        String(e.status || '').toLowerCase().trim() === this.filters.events.status.toLowerCase()
+                    );
                 }
 
                 this.pagination.events.total = events.length;
@@ -584,7 +584,9 @@ class App {
                     regs = regs.filter(r => r.event_id == this.filters.registrations.event);
                 }
                 if (this.filters.registrations.status) {
-                    regs = regs.filter(r => r.status === this.filters.registrations.status);
+                    regs = regs.filter(r =>
+                        String(r.status || '').toLowerCase().trim() === this.filters.registrations.status.toLowerCase()
+                    );
                 }
 
                 this.pagination.registrations.total = regs.length;

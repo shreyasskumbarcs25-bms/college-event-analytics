@@ -49,6 +49,7 @@ const getAttendance = asyncHandler(async (req, res) => {
                 st.first_name AS student_first_name,
                 st.last_name AS student_last_name,
                 t.name AS ticket_name,
+                e.event_id,
                 e.title AS event_title
             FROM attendance a
             LEFT JOIN registrations r ON a.registration_id = r.registration_id

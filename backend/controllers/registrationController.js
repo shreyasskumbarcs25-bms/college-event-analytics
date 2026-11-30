@@ -302,10 +302,61 @@ const getRegistrationsByStudent = asyncHandler(async (req, res) => {
     }
 });
 
+const deleteRegistration = asyncHandler(async (req, res) => {
+    const dbStatus = getDbStatus();
+    if (!dbStatus.available) {
+        return res.status(503).json({
+            success: false,
+            message: 'Database connection unavailable',
+            error: 'Service temporarily unavailable'
+        });
+    }
+
+    const { id } = req.params;
+    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid registration ID',
+            error: 'Validation error'
+        });
+    }
+
+    try {
+        const pool = getPool();
+        const [result] = await pool.execute(
+            'DELETE FROM registrations WHERE registration_id = ?',
+            [id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Registration not found',
+                error: 'Not found'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Registration deleted successfully'
+        });
+    } catch (err) {
+        if (err.code === 'ER_ROW_IS_REFERENCED_2') {
+            return res.status(409).json({
+                success: false,
+                message: 'Cannot delete registration because related attendance or payment records exist',
+                error: 'Foreign key constraint violation'
+            });
+        }
+        throw err;
+    }
+});
+
 module.exports = {
     getRegistrations,
     getRegistrationById,
     createRegistration,
     getRegistrationsByEvent,
-    getRegistrationsByStudent
+    getRegistrationsByStudent,
+    deleteRegistration
 };
