@@ -210,6 +210,10 @@ class ApiClient {
         return this.post('/attendance', data);
     }
 
+    deleteAttendance(id) {
+        return this.delete(`/attendance/${id}`);
+    }
+
     // Payment APIs
     getPayments() {
         return this.get('/payments');

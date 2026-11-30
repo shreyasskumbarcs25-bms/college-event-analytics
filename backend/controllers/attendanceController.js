@@ -207,8 +207,52 @@ const createAttendance = asyncHandler(async (req, res) => {
     }
 });
 
+const deleteAttendance = asyncHandler(async (req, res) => {
+    const dbStatus = getDbStatus();
+    if (!dbStatus.available) {
+        return res.status(503).json({
+            success: false,
+            message: 'Database connection unavailable',
+            error: 'Service temporarily unavailable'
+        });
+    }
+
+    const { id } = req.params;
+    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid attendance ID',
+            error: 'Validation error'
+        });
+    }
+
+    try {
+        const pool = getPool();
+        const [result] = await pool.execute(
+            'DELETE FROM attendance WHERE attendance_id = ?',
+            [id]
+        );
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Attendance record not found',
+                error: 'Not found'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Attendance record deleted successfully'
+        });
+    } catch (err) {
+        throw err;
+    }
+});
+
 module.exports = {
     getAttendance,
     getAttendanceByRegistration,
-    createAttendance
+    createAttendance,
+    deleteAttendance
 };
