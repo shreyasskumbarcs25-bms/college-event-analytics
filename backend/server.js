@@ -54,8 +54,32 @@ app.get('/api/health/db', (req, res) => {
 const { errorHandler } = require('./middleware/errorHandler');
 app.use(errorHandler);
 
-app.listen(PORT, () => {
+// app.listen(PORT, () => {
+//     console.log(`Server is running on http://localhost:${PORT}`);
+//     console.log(`Health check: http://localhost:${PORT}/api/health`);
+//     console.log(`Database health: http://localhost:${PORT}/api/health/db`);
+//     console.log(`API endpoints registered:`);
+//     console.log(`  /api/departments`);
+//     console.log(`  /api/students`);
+//     console.log(`  /api/venues`);
+//     console.log(`  /api/events`);
+//     console.log(`  /api/tickets`);
+//     console.log(`  /api/registrations`);
+//     console.log(`  /api/attendance`);
+//     console.log(`  /api/payments`);
+//     console.log(`  /api/analytics`);
+// });
+
+// process.on('unhandledRejection', (err) => {
+//     console.error('Unhandled promise rejection:', err);
+// });
+
+const { testConnection } = require('./config/db');
+
+app.listen(PORT, async () => {
+    const dbConnected = await testConnection();
     console.log(`Server is running on http://localhost:${PORT}`);
+    console.log(`Database connected: ${dbConnected}`);
     console.log(`Health check: http://localhost:${PORT}/api/health`);
     console.log(`Database health: http://localhost:${PORT}/api/health/db`);
     console.log(`API endpoints registered:`);
