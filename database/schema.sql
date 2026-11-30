@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS events (
     status VARCHAR(30) NOT NULL DEFAULT 'planned',
     organizer_id INT NOT NULL,
     venue_id INT NOT NULL,
+    INDEX idx_events_start_time (start_time),
     CONSTRAINT fk_events_organizer
         FOREIGN KEY (organizer_id) REFERENCES students(student_id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -77,7 +78,9 @@ CREATE TABLE IF NOT EXISTS events (
         FOREIGN KEY (venue_id) REFERENCES venues(venue_id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
     CONSTRAINT chk_event_time
-        CHECK (end_time > start_time)
+        CHECK (end_time > start_time),
+    CONSTRAINT chk_event_status
+        CHECK (status IN ('planned', 'ongoing', 'completed', 'cancelled'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
@@ -110,13 +113,11 @@ CREATE TABLE IF NOT EXISTS tickets (
 -- ============================================================
 -- TABLE 6: registrations
 -- Stores student registrations for event tickets.
--- This is one of the most important tables in the database.
 -- Primary key: registration_id
 -- Foreign keys: student_id -> students(student_id)
 --               ticket_id -> tickets(ticket_id)
--- Note: A student may register multiple times for the same ticket type
---       (e.g., for different event occurrences or retry attempts).
---       Therefore, (student_id, ticket_id) is NOT unique.
+-- Note: (student_id, ticket_id) is NOT unique to allow legitimate
+--       multiple registrations by the same student at different times.
 -- ============================================================
 CREATE TABLE IF NOT EXISTS registrations (
     registration_id INT AUTO_INCREMENT PRIMARY KEY,
@@ -124,12 +125,15 @@ CREATE TABLE IF NOT EXISTS registrations (
     ticket_id INT NOT NULL,
     registration_time DATETIME NOT NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'confirmed',
+    INDEX idx_registrations_registration_time (registration_time),
     CONSTRAINT fk_registrations_student
         FOREIGN KEY (student_id) REFERENCES students(student_id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
     CONSTRAINT fk_registrations_ticket
         FOREIGN KEY (ticket_id) REFERENCES tickets(ticket_id)
-        ON UPDATE RESTRICT ON DELETE RESTRICT
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT chk_registration_status
+        CHECK (status IN ('confirmed', 'pending', 'cancelled'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
@@ -144,6 +148,7 @@ CREATE TABLE IF NOT EXISTS attendance (
     registration_id INT NOT NULL UNIQUE,
     checkin_time DATETIME NOT NULL,
     checked_by INT NULL,
+    INDEX idx_attendance_checkin_time (checkin_time),
     CONSTRAINT fk_attendance_registration
         FOREIGN KEY (registration_id) REFERENCES registrations(registration_id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -166,27 +171,14 @@ CREATE TABLE IF NOT EXISTS payments (
     payment_time DATETIME,
     status VARCHAR(30),
     transaction_reference VARCHAR(100) UNIQUE,
+    INDEX idx_payments_status (status),
     CONSTRAINT fk_payments_registration
         FOREIGN KEY (registration_id) REFERENCES registrations(registration_id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
     CONSTRAINT chk_payment_amount
-        CHECK (amount >= 0)
+        CHECK (amount >= 0),
+    CONSTRAINT chk_payment_status
+        CHECK (status IS NULL OR status IN ('pending', 'completed', 'failed', 'refunded')),
+    CONSTRAINT chk_payment_method
+        CHECK (payment_method IS NULL OR payment_method IN ('card', 'invoice', 'bank_transfer', 'paypal', 'cash', 'upi', 'other'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ============================================================
--- INDEXES
--- ============================================================
-
--- Foreign key indexes
-CREATE INDEX idx_students_department_id ON students(department_id);
-CREATE INDEX idx_events_venue_id ON events(venue_id);
-CREATE INDEX idx_events_organizer_id ON events(organizer_id);
-CREATE INDEX idx_tickets_event_id ON tickets(event_id);
-CREATE INDEX idx_registrations_student_id ON registrations(student_id);
-CREATE INDEX idx_registrations_ticket_id ON registrations(ticket_id);
-
--- Additional useful indexes
-CREATE INDEX idx_events_start_time ON events(start_time);
-CREATE INDEX idx_registrations_registration_time ON registrations(registration_time);
-CREATE INDEX idx_attendance_checkin_time ON attendance(checkin_time);
-CREATE INDEX idx_payments_status ON payments(status);

@@ -38,10 +38,10 @@ Enter your MySQL password when prompted.
 ### Option 3: Inside MySQL Command-Line
 
 ```sql
-source D:/DBMS MINI PROJ/database/schema.sql;
+source database/schema.sql;
 ```
 
-Use forward slashes for the path.
+Use forward slashes for the path (or the full path to your repository's `database/schema.sql`).
 
 ## How to Verify the Schema
 

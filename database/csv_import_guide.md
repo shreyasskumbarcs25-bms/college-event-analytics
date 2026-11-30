@@ -144,93 +144,113 @@ SET GLOBAL local_infile = 1;
 -- Use the database
 USE college_event_analytics;
 
+-- Replace <repo_path> with the absolute path to your college-event-analytics folder using forward slashes
+
 -- 1. departments
-LOAD DATA LOCAL INFILE 'D:/DBMS MINI PROJ/database/csv/processed/departments.csv'
+LOAD DATA LOCAL INFILE '<repo_path>/database/csv/processed/departments.csv'
 INTO TABLE departments
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
+LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
 (department_id, department_name, department_code);
 
 -- 2. students
-LOAD DATA LOCAL INFILE 'D:/DBMS MINI PROJ/database/csv/processed/students.csv'
+LOAD DATA LOCAL INFILE '<repo_path>/database/csv/processed/students.csv'
 INTO TABLE students
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
+LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
-(student_id, first_name, last_name, email, phone, department_id, year_of_study);
+(student_id, first_name, last_name, email, @phone, department_id, year_of_study)
+SET phone = NULLIF(@phone, '');
 
 -- 3. venues
-LOAD DATA LOCAL INFILE 'D:/DBMS MINI PROJ/database/csv/processed/venues.csv'
+LOAD DATA LOCAL INFILE '<repo_path>/database/csv/processed/venues.csv'
 INTO TABLE venues
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
+LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
-(venue_id, name, address, capacity, city, state, country, postal_code);
+(venue_id, name, @address, capacity, @city, @state, @country, @postal_code)
+SET address = NULLIF(@address, ''),
+    city = NULLIF(@city, ''),
+    state = NULLIF(@state, ''),
+    country = NULLIF(@country, ''),
+    postal_code = NULLIF(@postal_code, '');
 
 -- 4. events
-LOAD DATA LOCAL INFILE 'D:/DBMS MINI PROJ/database/csv/processed/events.csv'
+LOAD DATA LOCAL INFILE '<repo_path>/database/csv/processed/events.csv'
 INTO TABLE events
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
+LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
-(event_id, title, description, start_time, end_time, status, organizer_id, venue_id);
+(event_id, title, @description, start_time, end_time, status, organizer_id, venue_id)
+SET description = NULLIF(@description, '');
 
 -- 5. tickets
-LOAD DATA LOCAL INFILE 'D:/DBMS MINI PROJ/database/csv/processed/tickets.csv'
+LOAD DATA LOCAL INFILE '<repo_path>/database/csv/processed/tickets.csv'
 INTO TABLE tickets
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
+LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
-(ticket_id, event_id, name, price, quantity_available, sale_start, sale_end);
+(ticket_id, event_id, name, price, quantity_available, @sale_start, @sale_end)
+SET sale_start = NULLIF(@sale_start, ''),
+    sale_end = NULLIF(@sale_end, '');
 
 -- 6. registrations
-LOAD DATA LOCAL INFILE 'D:/DBMS MINI PROJ/database/csv/processed/registrations.csv'
+LOAD DATA LOCAL INFILE '<repo_path>/database/csv/processed/registrations.csv'
 INTO TABLE registrations
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
+LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
 (registration_id, student_id, ticket_id, registration_time, status);
 
 -- 7. attendance
-LOAD DATA LOCAL INFILE 'D:/DBMS MINI PROJ/database/csv/processed/attendance.csv'
+LOAD DATA LOCAL INFILE '<repo_path>/database/csv/processed/attendance.csv'
 INTO TABLE attendance
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
+LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
-(attendance_id, registration_id, checkin_time, checked_by);
+(attendance_id, registration_id, checkin_time, @checked_by)
+SET checked_by = NULLIF(@checked_by, '');
 
 -- 8. payments
-LOAD DATA LOCAL INFILE 'D:/DBMS MINI PROJ/database/csv/processed/payments.csv'
+LOAD DATA LOCAL INFILE '<repo_path>/database/csv/processed/payments.csv'
 INTO TABLE payments
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' 
 OPTIONALLY ENCLOSED BY '"'
-LINES TERMINATED BY '\n'
+LINES TERMINATED BY '\r\n'
 IGNORE 1 LINES
-(payment_id, registration_id, amount, payment_method, payment_time, status, transaction_reference);
+(payment_id, registration_id, amount, @payment_method, @payment_time, @status, @transaction_reference)
+SET payment_method = NULLIF(@payment_method, ''),
+    payment_time = NULLIF(@payment_time, ''),
+    status = NULLIF(@status, ''),
+    transaction_reference = NULLIF(@transaction_reference, '');
 ```
 
 **Note**: Use forward slashes `/` in file paths even on Windows. Adjust path if MySQL server runs on different machine.
 
-## Method 3: Using the seed_data.sql (if generated)
+**Note on line endings**: The processed CSVs use Windows CRLF (`\r\n`) line endings, and `prepare_csv.js` writes them that way. The `LINES TERMINATED BY '\r\n'` clause prevents a stray carriage return from being appended to the last column of each row (for example `status = 'confirmed\r'`). If you regenerate or convert the CSVs with LF-only line endings, change the clause to `LINES TERMINATED BY '\n'`.
+
+## Method 3: Analytical Views (Optional)
+
+After importing CSV data, apply the SQL views:
 
 ```bash
-mysql -u root -p college_event_analytics < database/seed_data.sql
+mysql -u root -p college_event_analytics < database/views.sql
 ```
 
 ## Verifying Imported Record Counts
@@ -302,16 +322,7 @@ The source data contains 715 registrations (in 232 groups) where the same studen
 All 1,000 registration records can be imported without constraint violations. Attendance (600 records) and payments (1,000 records) correctly reference these registration IDs.
 
 ### 2. Empty Strings vs NULL
-Some nullable datetime columns (sale_start, sale_end, payment_time) use empty strings `''` in CSV. MySQL will convert to `NULL` for DATETIME columns, or you may need to handle explicitly:
-
-```sql
--- In LOAD DATA, use SET clause:
-LOAD DATA ... INTO TABLE tickets
-...
-(ticket_id, event_id, name, price, quantity_available, @sale_start, @sale_end)
-SET sale_start = NULLIF(@sale_start, ''),
-    sale_end = NULLIF(@sale_end, '');
-```
+Some nullable columns (`phone`, `description`, `address`, `sale_start`, `sale_end`, `checked_by`, `payment_time`, `transaction_reference`) use empty strings `''` in CSV. Under MySQL 8.0 strict mode (`STRICT_TRANS_TABLES`), `''` is rejected for `INT` and `DATETIME` columns unless converted explicitly using `NULLIF(..., '')` as shown in Method 2 above.
 
 ### 3. Date/Time Format
 All datetime values in CSV are in `YYYY-MM-DD HH:MM:SS` format (MySQL standard). No conversion needed.
@@ -322,7 +333,7 @@ Run after import to verify everything:
 
 ```sql
 -- Run verify_schema.sql
-SOURCE D:/DBMS MINI PROJ/database/verify_schema.sql;
+SOURCE database/verify_schema.sql;
 
 -- Quick counts
 SELECT table_name, table_rows 
@@ -334,11 +345,11 @@ ORDER BY table_name;
 ## File Locations Reference
 
 ```
-D:\DBMS MINI PROJ\
+college-event-analytics/
 ├── database/
 │   ├── schema.sql
 │   ├── verify_schema.sql
-│   ├── seed_data.sql (if created)
+│   ├── views.sql
 │   └── csv/
 │       ├── processed/
 │       │   ├── departments.csv
@@ -363,4 +374,4 @@ If you encounter issues:
 2. Verify file paths and permissions
 3. Ensure MySQL server is running
 4. Check `local_infile` setting
-4. Verify CSV encoding (UTF-8)
+5. Verify CSV encoding (UTF-8)

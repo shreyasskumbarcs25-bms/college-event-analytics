@@ -40,12 +40,14 @@ college-event-analytics/
 │   │   └── db.js            # MySQL connection pool (lazy initialization)
 │   ├── controllers/         # 9 controllers (CRUD + analytics)
 │   ├── routes/              # 9 route modules
-│   └── middleware/
-│       └── errorHandler.js  # Centralized error handling
+│   ├── middleware/
+│   │   └── errorHandler.js  # Centralized error handling
+│   └── utils/
+│       └── validators.js    # Shared request validation helpers
 ├── database/                 # Database layer
 │   ├── schema.sql           # Complete DDL (8 tables, PK/FK, constraints, indexes)
 │   ├── verify_schema.sql    # Verification queries
-│   ├── queries.sql          # 40+ analytical queries
+│   ├── queries.sql          # 32 analytical queries
 │   ├── views.sql            # 7 analytical views
 │   ├── database_design.md   # Complete design documentation
 │   ├── er_diagram.md        # Mermaid ER diagram
@@ -59,6 +61,10 @@ college-event-analytics/
 │   └── README.md            # Database setup guide
 ├── docs/
 │   └── system_testing_report.md # Phase 7 QA report
+├── tests/
+│   └── api.test.js          # node:test unit/integration suite
+├── scripts/
+│   └── check-syntax.js      # `npm run lint` syntax check
 ├── package.json
 ├── package-lock.json
 ├── .gitignore
@@ -144,8 +150,9 @@ npm install
 cp .env.example .env
 # Edit .env with your MySQL credentials
 
-# 4. Set up MySQL database
+# 4. Set up MySQL database and analytical views
 mysql -u root -p < database/schema.sql
+mysql -u root -p < database/views.sql
 # Optionally verify:
 mysql -u root -p < database/verify_schema.sql
 
@@ -175,14 +182,14 @@ DB_NAME=college_event_analytics
 
 | Resource | Endpoints |
 |----------|-----------|
-| Departments | `GET /api/departments`, `GET /:id`, `POST /` |
+| Departments | `GET /api/departments`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` |
 | Students | `GET /api/students`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` |
-| Venues | `GET /api/venues`, `GET /:id`, `POST /`, `PUT /:id` |
+| Venues | `GET /api/venues`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` |
 | Events | `GET /api/events`, `GET /:id`, `POST /`, `PUT /:id`, `DELETE /:id` |
-| Tickets | `GET /api/tickets`, `GET /:id`, `GET /events/:eventId/tickets`, `POST /` |
-| Registrations | `GET /api/registrations`, `GET /:id`, `POST /`, `GET /events/:eventId/registrations`, `GET /students/:studentId/registrations` |
-| Attendance | `GET /api/attendance`, `GET /registrations/:registrationId/attendance`, `POST /` |
-| Payments | `GET /api/payments`, `GET /:id`, `GET /registrations/:registrationId/payment` |
+| Tickets | `GET /api/tickets`, `GET /:id`, `GET /event/:eventId`, `POST /`, `PUT /:id`, `DELETE /:id` |
+| Registrations | `GET /api/registrations`, `GET /:id`, `GET /event/:eventId`, `GET /student/:studentId`, `POST /`, `PUT /:id`, `DELETE /:id` |
+| Attendance | `GET /api/attendance`, `GET /registration/:registrationId`, `POST /`, `PUT /:id`, `DELETE /:id` |
+| Payments | `GET /api/payments`, `GET /:id`, `GET /registration/:registrationId`, `POST /`, `PUT /:id`, `DELETE /:id` |
 
 ### Analytics Endpoints
 
@@ -194,6 +201,8 @@ DB_NAME=college_event_analytics
 | `GET /api/analytics/attendance` | Event-wise attendance percentages |
 | `GET /api/analytics/revenue` | Event-wise revenue from completed payments |
 | `GET /api/analytics/payment-methods` | Payment method distribution |
+
+> The same handlers are also mounted at `/api/insights/*`. The frontend uses this alias as a fallback because some browser extensions/ad-blockers abort requests whose URL contains `analytics`.
 
 ### Health Endpoints
 
@@ -224,7 +233,7 @@ DB_NAME=college_event_analytics
 
 ### Analytical Queries (`database/queries.sql`)
 
-40+ queries across 4 sections:
+32 queries across 4 sections:
 1. **Basic JOINs** (6) — Student/department, event/venue, registration chains
 2. **Aggregation & GROUP BY** (10) — Department participation, event popularity, attendance %, revenue
 3. **Subqueries** (6) — EXISTS/NOT EXISTS, scalar subqueries, derived tables
@@ -246,25 +255,24 @@ DB_NAME=college_event_analytics
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| **Frontend** | ✅ Complete | 6-section dashboard, all forms/modals, responsive, offline mode |
-| **Backend API** | ✅ Complete | 35+ endpoints, validation, error handling, 503 for DB unavailable |
-| **Database Schema** | ✅ Complete | 8 tables, PK/FK, constraints, indexes, Phase 6 corrections applied |
-| **Dataset** | ✅ Complete | 8 CSVs validated (5,130 records), 100% FK integrity, reproducible |
-| **SQL Analytics** | ✅ Complete | 40+ queries, 7 views, Phase 6 corrections verified |
-| **Frontend-Backend** | ✅ Complete | API client matches routes, 503 handling, empty states |
-| **Automated Tests** | ✅ Pass | Syntax checks, server startup, health endpoints, CSV validation |
-| **Live MySQL Integration** | ❌ **NOT TESTED** | Requires valid MySQL credentials in `.env` |
+| **Frontend** | ✅ Complete | 10-section dashboard (events, tickets, venues, departments, students, registrations, attendance, payments, analytics), modals, responsive |
+| **Backend API** | ✅ Complete | Full CRUD + analytics endpoints, shared validators, DB recovery, error handling |
+| **Database Schema** | ✅ Complete | 8 tables, PK/FK, CHECK constraints, idempotent indexes |
+| **Dataset** | ✅ Complete | 8 CSVs validated (2,730 records), 100% FK integrity, reproducible |
+| **SQL Analytics** | ✅ Complete | 32 queries, 7 views, Phase 6 corrections verified |
+| **Frontend-Backend** | ✅ Complete | API client matches routes, 503 handling, loading & empty states |
+| **Automated Tests** | ✅ Pass | `npm test` (5/5) and `npm run lint` (32 files) |
+| **Live MySQL Integration** | ✅ Verified | MySQL 8.0 connected; health, analytics, and CRUD endpoints return HTTP 200 |
 
 ### Phase 7 QA Report
-Complete system testing report available at `docs/system_testing_report.md` with 194+ tests documented.
+Complete system testing report available at `docs/system_testing_report.md` with 189+ checks documented.
 
 ## Known Limitations
 
-1. **Live MySQL connection not verified** — Requires valid MySQL credentials in `.env` file
-2. **No authentication system** — Designed as DBMS academic project without auth
-3. **No payment gateway** — Payments are sample records for analytics only
-4. **Git not initialized** — Run Phase 8 to initialize Git and push to GitHub
-5. **MySQL authentication** — Root password issue unresolved; configure `.env` with working credentials
+1. **No authentication system** — Designed as DBMS academic project without auth; add auth/RBAC before public deployment
+2. **No payment gateway** — Payments are sample records for analytics only
+3. **Client-side list pagination** — Initial list fetches are unbounded; add `LIMIT/OFFSET` endpoints if the dataset grows
+4. **Dataset is all-completed** — The source data contains only completed events, registrations, and payments; exercise other statuses by creating or editing records
 
 ## Development Workflow
 

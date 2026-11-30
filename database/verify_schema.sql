@@ -45,6 +45,7 @@ FROM information_schema.table_constraints tc
 JOIN information_schema.key_column_usage kc
     ON tc.constraint_name = kc.constraint_name
     AND tc.table_schema = kc.table_schema
+    AND tc.table_name = kc.table_name
 WHERE tc.table_schema = 'college_event_analytics'
   AND tc.constraint_type = 'PRIMARY KEY'
 ORDER BY tc.table_name, kc.ordinal_position;
@@ -63,9 +64,11 @@ FROM information_schema.table_constraints tc
 JOIN information_schema.key_column_usage kc
     ON tc.constraint_name = kc.constraint_name
     AND tc.table_schema = kc.table_schema
+    AND tc.table_name = kc.table_name
 JOIN information_schema.referential_constraints rc
     ON tc.constraint_name = rc.constraint_name
     AND tc.table_schema = rc.constraint_schema
+    AND tc.table_name = rc.table_name
 WHERE tc.table_schema = 'college_event_analytics'
   AND tc.constraint_type = 'FOREIGN KEY'
 ORDER BY tc.table_name, kc.ordinal_position;
@@ -77,16 +80,21 @@ FROM information_schema.table_constraints tc
 JOIN information_schema.key_column_usage kc
     ON tc.constraint_name = kc.constraint_name
     AND tc.table_schema = kc.table_schema
+    AND tc.table_name = kc.table_name
 WHERE tc.table_schema = 'college_event_analytics'
   AND tc.constraint_type = 'UNIQUE'
 ORDER BY tc.table_name, kc.ordinal_position;
 
 -- 8. Show check constraints
 SELECT 'CHECK CONSTRAINTS' AS constraint_info;
-SELECT table_schema, table_name, constraint_name, check_clause
-FROM information_schema.check_constraints
-WHERE constraint_schema = 'college_event_analytics'
-ORDER BY table_name, constraint_name;
+SELECT tc.table_schema, tc.table_name, cc.constraint_name, cc.check_clause
+FROM information_schema.check_constraints cc
+JOIN information_schema.table_constraints tc
+    ON cc.constraint_schema = tc.constraint_schema
+    AND cc.constraint_name = tc.constraint_name
+    AND tc.constraint_type = 'CHECK'
+WHERE cc.constraint_schema = 'college_event_analytics'
+ORDER BY tc.table_name, cc.constraint_name;
 
 -- 9. Show indexes
 SELECT 'INDEXES' AS constraint_info;

@@ -4,12 +4,16 @@ const {
     getTickets,
     getTicketById,
     getTicketsByEvent,
-    createTicket
+    createTicket,
+    updateTicket,
+    deleteTicket
 } = require('../controllers/ticketController');
 
 router.get('/', getTickets);
-router.get('/:id', getTicketById);
 router.get('/event/:eventId', getTicketsByEvent);
+router.get('/:id', getTicketById);
 router.post('/', createTicket);
+router.put('/:id', updateTicket);
+router.delete('/:id', deleteTicket);
 
 module.exports = router;

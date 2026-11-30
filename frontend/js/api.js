@@ -4,7 +4,7 @@
 class ApiClient {
     constructor() {
         this.baseUrl = window.AppConfig?.apiBaseUrl || '/api';
-        this.liveApiEnabled = window.AppConfig?.liveApiEnabled || false;
+        this.liveApiEnabled = window.AppConfig?.liveApiEnabled ?? true;
         this.requestTimeout = 15000;
     }
 
@@ -39,7 +39,12 @@ class ApiClient {
             }
 
             if (!response.ok) {
-                const error = new Error(data?.message || `HTTP ${response.status}`);
+                const detailMessage = (data && typeof data === 'object')
+                    ? (data.message === 'Validation failed' && data.error
+                        ? data.error
+                        : (data.message || data.error))
+                    : null;
+                const error = new Error(detailMessage || `HTTP ${response.status}`);
                 error.status = response.status;
                 error.data = data;
                 throw error;
@@ -100,6 +105,14 @@ class ApiClient {
         return this.post('/departments', data);
     }
 
+    updateDepartment(id, data) {
+        return this.put(`/departments/${id}`, data);
+    }
+
+    deleteDepartment(id) {
+        return this.delete(`/departments/${id}`);
+    }
+
     // Student APIs
     getStudents() {
         return this.get('/students');
@@ -138,6 +151,10 @@ class ApiClient {
         return this.put(`/venues/${id}`, data);
     }
 
+    deleteVenue(id) {
+        return this.delete(`/venues/${id}`);
+    }
+
     // Event APIs
     getEvents() {
         return this.get('/events');
@@ -169,11 +186,19 @@ class ApiClient {
     }
 
     getTicketsByEvent(eventId) {
-        return this.get(`/events/${eventId}/tickets`);
+        return this.get(`/tickets/event/${eventId}`);
     }
 
     createTicket(data) {
         return this.post('/tickets', data);
+    }
+
+    updateTicket(id, data) {
+        return this.put(`/tickets/${id}`, data);
+    }
+
+    deleteTicket(id) {
+        return this.delete(`/tickets/${id}`);
     }
 
     // Registration APIs
@@ -189,13 +214,18 @@ class ApiClient {
         return this.post('/registrations', data);
     }
 
+    updateRegistration(id, data) {
+        return this.put(`/registrations/${id}`, data);
+    }
+
     getRegistrationsByEvent(eventId) {
-        return this.get(`/events/${eventId}/registrations`);
+        return this.get(`/registrations/event/${eventId}`);
     }
 
     getRegistrationsByStudent(studentId) {
-        return this.get(`/students/${studentId}/registrations`);
+        return this.get(`/registrations/student/${studentId}`);
     }
+
     deleteRegistration(id) {
         return this.delete(`/registrations/${id}`);
     }
@@ -206,11 +236,15 @@ class ApiClient {
     }
 
     getAttendanceByRegistration(registrationId) {
-        return this.get(`/registrations/${registrationId}/attendance`);
+        return this.get(`/attendance/registration/${registrationId}`);
     }
 
     createAttendance(data) {
         return this.post('/attendance', data);
+    }
+
+    updateAttendance(id, data) {
+        return this.put(`/attendance/${id}`, data);
     }
 
     deleteAttendance(id) {
@@ -227,32 +261,57 @@ class ApiClient {
     }
 
     getPaymentByRegistration(registrationId) {
-        return this.get(`/registrations/${registrationId}/payment`);
+        return this.get(`/payments/registration/${registrationId}`);
+    }
+
+    createPayment(data) {
+        return this.post('/payments', data);
+    }
+
+    updatePayment(id, data) {
+        return this.put(`/payments/${id}`, data);
+    }
+
+    deletePayment(id) {
+        return this.delete(`/payments/${id}`);
     }
 
     // Analytics APIs
+    // Use the neutral /insights alias when /analytics is blocked by a browser
+    // extension (network-level failure), which otherwise aborts the request.
+    async analyticsRequest(path) {
+        try {
+            return await this.get(`/analytics${path}`);
+        } catch (err) {
+            if (err instanceof TypeError) {
+                return this.get(`/insights${path}`);
+            }
+            throw err;
+        }
+    }
+
     getSummary() {
-        return this.get('/analytics/summary');
+        return this.analyticsRequest('/summary');
     }
 
     getParticipation() {
-        return this.get('/analytics/participation');
+        return this.analyticsRequest('/participation');
     }
 
     getEventPopularity() {
-        return this.get('/analytics/event-popularity');
+        return this.analyticsRequest('/event-popularity');
     }
 
     getAttendanceAnalytics() {
-        return this.get('/analytics/attendance');
+        return this.analyticsRequest('/attendance');
     }
 
     getRevenue() {
-        return this.get('/analytics/revenue');
+        return this.analyticsRequest('/revenue');
     }
 
     getPaymentMethods() {
-        return this.get('/analytics/payment-methods');
+        return this.analyticsRequest('/payment-methods');
     }
 }
 

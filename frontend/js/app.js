@@ -5,6 +5,8 @@ class App {
     constructor() {
         this.currentPage = 'dashboard';
         this.api = window.ApiClient;
+        this.dbAvailable = false;
+        this.lastFocusedElement = null;
         this.data = {
             students: [],
             events: [],
@@ -17,41 +19,56 @@ class App {
         };
         this.pagination = {
             events: { page: 1, limit: 10, total: 0 },
+            tickets: { page: 1, limit: 10, total: 0 },
+            venues: { page: 1, limit: 10, total: 0 },
+            departments: { page: 1, limit: 10, total: 0 },
             students: { page: 1, limit: 10, total: 0 },
             registrations: { page: 1, limit: 10, total: 0 },
-            attendance: { page: 1, limit: 10, total: 0 }
+            attendance: { page: 1, limit: 10, total: 0 },
+            payments: { page: 1, limit: 10, total: 0 }
         };
         this.filters = {
             events: { search: '', status: '' },
+            tickets: { search: '', event: '' },
+            venues: { search: '' },
+            departments: { search: '' },
             students: { search: '', department: '' },
             registrations: { search: '', event: '', status: '' },
-            attendance: { search: '', event: '' }
+            attendance: { search: '', event: '' },
+            payments: { search: '', status: '' }
         };
         this.modals = {
             event: { mode: 'add', id: null },
+            ticket: { mode: 'add', id: null },
+            venue: { mode: 'add', id: null },
+            department: { mode: 'add', id: null },
             student: { mode: 'add', id: null },
-            registration: { mode: 'add' },
-            attendance: { mode: 'add' },
-            confirm: { action: null, callback: null }
+            registration: { mode: 'add', id: null },
+            attendance: { mode: 'add', id: null },
+            payment: { mode: 'add', id: null },
+            confirm: { callback: null }
         };
         this.init();
     }
 
-    init() {
+    async init() {
         this.bindEvents();
         this.updateDate();
         setInterval(() => this.updateDate(), 60000);
-        this.checkBackendHealth();
+        await this.checkBackendHealth();
         this.loadPage('dashboard');
     }
 
     bindEvents() {
-        // Sidebar navigation
-        document.querySelectorAll('.nav-link').forEach(link => {
+        // Sidebar navigation and dashboard "View All" links
+        document.querySelectorAll('.nav-link, .view-all').forEach((link) => {
             link.addEventListener('click', (e) => {
                 e.preventDefault();
                 const page = link.dataset.page;
-                if (page) this.loadPage(page);
+                if (page) {
+                    this.loadPage(page);
+                    document.getElementById('sidebar')?.classList.remove('open');
+                }
             });
         });
 
@@ -64,7 +81,7 @@ class App {
             });
         }
 
-        // Close sidebar on overlay click (mobile)
+        // Close sidebar on outside click (mobile)
         document.addEventListener('click', (e) => {
             if (window.innerWidth <= 768 && sidebar && sidebar.classList.contains('open')) {
                 if (!sidebar.contains(e.target) && sidebarToggle && !sidebarToggle.contains(e.target)) {
@@ -74,7 +91,7 @@ class App {
         });
 
         // Modal close buttons
-        document.querySelectorAll('.modal-close, [id$="ModalCancel"]').forEach(btn => {
+        document.querySelectorAll('.modal-close, [id$="ModalCancel"]').forEach((btn) => {
             btn.addEventListener('click', (e) => {
                 const modal = e.target.closest('.modal');
                 if (modal) this.closeModal(modal.id);
@@ -82,65 +99,73 @@ class App {
         });
 
         // Modal overlay click to close
-        const overlay = document.getElementById('modalOverlay');
-        if (overlay) {
-            overlay.addEventListener('click', () => this.closeAllModals());
-        }
+        document.getElementById('modalOverlay')?.addEventListener('click', () => this.closeAllModals());
 
         // Form submissions
-        this.bindForm('eventForm', (data) => this.handleEventSubmit(data));
-        this.bindForm('studentForm', (data) => this.handleStudentSubmit(data));
-        this.bindForm('registrationForm', (data) => this.handleRegistrationSubmit(data));
-        this.bindForm('attendanceForm', (data) => this.handleAttendanceSubmit(data));
+        this.bindForm('eventForm', (data, form) => this.handleEventSubmit(data, form));
+        this.bindForm('ticketForm', (data, form) => this.handleTicketSubmit(data, form));
+        this.bindForm('venueForm', (data, form) => this.handleVenueSubmit(data, form));
+        this.bindForm('departmentForm', (data, form) => this.handleDepartmentSubmit(data, form));
+        this.bindForm('studentForm', (data, form) => this.handleStudentSubmit(data, form));
+        this.bindForm('registrationForm', (data, form) => this.handleRegistrationSubmit(data, form));
+        this.bindForm('attendanceForm', (data, form) => this.handleAttendanceSubmit(data, form));
+        this.bindForm('paymentForm', (data, form) => this.handlePaymentSubmit(data, form));
 
-        // Action buttons
-        const addEventBtn = document.getElementById('addEventBtn');
-        if (addEventBtn) addEventBtn.addEventListener('click', () => this.openEventModal());
+        // Add buttons
+        document.getElementById('addEventBtn')?.addEventListener('click', () => this.openEventModal());
+        document.getElementById('addTicketBtn')?.addEventListener('click', () => this.openTicketModal());
+        document.getElementById('addVenueBtn')?.addEventListener('click', () => this.openVenueModal());
+        document.getElementById('addDepartmentBtn')?.addEventListener('click', () => this.openDepartmentModal());
+        document.getElementById('addStudentBtn')?.addEventListener('click', () => this.openStudentModal());
+        document.getElementById('addRegistrationBtn')?.addEventListener('click', () => this.openRegistrationModal());
+        document.getElementById('addAttendanceBtn')?.addEventListener('click', () => this.openAttendanceModal());
+        document.getElementById('addPaymentBtn')?.addEventListener('click', () => this.openPaymentModal());
 
-        const addStudentBtn = document.getElementById('addStudentBtn');
-        if (addStudentBtn) addStudentBtn.addEventListener('click', () => this.openStudentModal());
+        // Search and filter listeners (filter cached data without redundant API calls)
+        this.bindSearch('eventsSearch', () => this.renderFilteredEvents());
+        this.bindFilter('eventsStatusFilter', () => this.renderFilteredEvents());
 
-        const addRegistrationBtn = document.getElementById('addRegistrationBtn');
-        if (addRegistrationBtn) addRegistrationBtn.addEventListener('click', () => this.openRegistrationModal());
+        this.bindSearch('ticketsSearch', () => this.renderFilteredTickets());
+        this.bindFilter('ticketsEventFilter', () => this.renderFilteredTickets());
 
-        const addAttendanceBtn = document.getElementById('addAttendanceBtn');
-        if (addAttendanceBtn) addAttendanceBtn.addEventListener('click', () => this.openAttendanceModal());
+        this.bindSearch('venuesSearch', () => this.renderFilteredVenues());
+        this.bindSearch('departmentsSearch', () => this.renderFilteredDepartments());
 
-        // Search and filter events
-        this.bindSearch('eventsSearch', () => this.loadEventsTable());
-        this.bindFilter('eventsStatusFilter', () => { this.pagination.events.page = 1; this.loadEventsTable(); });
+        this.bindSearch('studentsSearch', () => this.renderFilteredStudents());
+        this.bindFilter('studentsDeptFilter', () => this.renderFilteredStudents());
 
-        this.bindSearch('studentsSearch', () => this.loadStudentsTable());
-        this.bindFilter('studentsDeptFilter', () => { this.pagination.students.page = 1; this.loadStudentsTable(); });
+        this.bindSearch('registrationsSearch', () => this.renderFilteredRegistrations());
+        this.bindFilter('registrationsEventFilter', () => this.renderFilteredRegistrations());
+        this.bindFilter('registrationsStatusFilter', () => this.renderFilteredRegistrations());
 
-        this.bindSearch('registrationsSearch', () => this.loadRegistrationsTable());
-        this.bindFilter('registrationsEventFilter', () => { this.pagination.registrations.page = 1; this.loadRegistrationsTable(); });
-        this.bindFilter('registrationsStatusFilter', () => { this.pagination.registrations.page = 1; this.loadRegistrationsTable(); });
+        this.bindSearch('attendanceSearch', () => this.renderFilteredAttendance());
+        this.bindFilter('attendanceEventFilter', () => this.renderFilteredAttendance());
 
-        this.bindSearch('attendanceSearch', () => this.loadAttendanceTable());
-        this.bindFilter('attendanceEventFilter', () => { this.pagination.attendance.page = 1; this.loadAttendanceTable(); });
+        this.bindSearch('paymentsSearch', () => this.renderFilteredPayments());
+        this.bindFilter('paymentsStatusFilter', () => this.renderFilteredPayments());
 
         // Confirm modal
-        const confirmConfirm = document.getElementById('confirmModalConfirm');
-        if (confirmConfirm) {
-            confirmConfirm.addEventListener('click', () => {
-                if (this.modals.confirm.callback) {
-                    this.modals.confirm.callback();
-                }
-                this.closeModal('confirmModal');
-            });
-        }
+        document.getElementById('confirmModalConfirm')?.addEventListener('click', () => {
+            const cb = this.modals.confirm.callback;
+            this.closeModal('confirmModal');
+            if (cb) cb();
+        });
 
         // Check DB button
-        const checkDbBtn = document.getElementById('checkDbBtn');
-        if (checkDbBtn) {
-            checkDbBtn.addEventListener('click', () => this.checkBackendHealth(true));
-        }
+        document.getElementById('checkDbBtn')?.addEventListener('click', async () => {
+            const wasAvailable = this.dbAvailable;
+            await this.checkBackendHealth(true);
+            if (!wasAvailable && this.dbAvailable) {
+                this.loadPage(this.currentPage);
+            }
+        });
 
-        // Keyboard shortcuts
+        // Keyboard accessibility: Escape closes modal, Tab stays trapped inside open modal
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 this.closeAllModals();
+            } else if (e.key === 'Tab') {
+                this.trapModalFocus(e);
             }
         });
     }
@@ -152,7 +177,7 @@ class App {
                 e.preventDefault();
                 const formData = new FormData(form);
                 const data = Object.fromEntries(formData.entries());
-                handler(data);
+                handler(data, form);
             });
         }
     }
@@ -167,12 +192,11 @@ class App {
                     const key = inputId.replace('Search', '');
                     this.filters[key] = this.filters[key] || {};
                     this.filters[key].search = e.target.value;
-                    if (key === 'events') this.pagination.events.page = 1;
-                    else if (key === 'students') this.pagination.students.page = 1;
-                    else if (key === 'registrations') this.pagination.registrations.page = 1;
-                    else if (key === 'attendance') this.pagination.attendance.page = 1;
+                    if (this.pagination[key]) {
+                        this.pagination[key].page = 1;
+                    }
                     handler();
-                }, 300);
+                }, 250);
             });
         }
     }
@@ -184,6 +208,9 @@ class App {
                 if (selectId === 'eventsStatusFilter') {
                     this.filters.events.status = e.target.value;
                     this.pagination.events.page = 1;
+                } else if (selectId === 'ticketsEventFilter') {
+                    this.filters.tickets.event = e.target.value;
+                    this.pagination.tickets.page = 1;
                 } else if (selectId === 'studentsDeptFilter') {
                     this.filters.students.department = e.target.value;
                     this.pagination.students.page = 1;
@@ -194,67 +221,77 @@ class App {
                     this.filters.registrations.status = e.target.value;
                     this.pagination.registrations.page = 1;
                 } else if (selectId === 'attendanceEventFilter') {
-                    this.filters.attendance = this.filters.attendance || {};
                     this.filters.attendance.event = e.target.value;
                     this.pagination.attendance.page = 1;
+                } else if (selectId === 'paymentsStatusFilter') {
+                    this.filters.payments.status = e.target.value;
+                    this.pagination.payments.page = 1;
                 }
                 handler();
             });
         }
     }
 
+    setDbStatusUI(available) {
+        this.dbAvailable = Boolean(available);
+        const dbStatusEl = document.getElementById('dbStatus');
+        if (dbStatusEl) {
+            const indicator = dbStatusEl.querySelector('.status-indicator');
+            const text = dbStatusEl.querySelector('.status-text');
+            if (indicator) {
+                indicator.classList.toggle('online', this.dbAvailable);
+                indicator.classList.toggle('offline', !this.dbAvailable);
+            }
+            if (text) {
+                text.textContent = this.dbAvailable ? 'Database Online' : 'Database Offline';
+            }
+        }
+        const notice = document.getElementById('offlineNotice');
+        if (notice) {
+            notice.classList.toggle('hidden', this.dbAvailable);
+        }
+    }
+
     async checkBackendHealth(showToast = false) {
         try {
-            const health = await this.api.checkHealth();
+            await this.api.checkHealth();
             const dbHealth = await this.api.checkDbHealth();
-
-            const dbStatusEl = document.getElementById('dbStatus');
-            if (dbStatusEl) {
-                const indicator = dbStatusEl.querySelector('.status-indicator');
-                const text = dbStatusEl.querySelector('.status-text');
-                if (dbHealth.data?.available) {
-                    indicator.classList.remove('offline');
-                    indicator.classList.add('online');
-                    text.textContent = 'Database Online';
-                    document.getElementById('offlineNotice')?.classList.add('hidden');
-                } else {
-                    indicator.classList.remove('online');
-                    indicator.classList.add('offline');
-                    text.textContent = 'Database Offline';
-                    document.getElementById('offlineNotice')?.classList.remove('hidden');
-                }
-            }
+            const available = Boolean(dbHealth.data?.available);
+            this.setDbStatusUI(available);
 
             if (showToast) {
-                this.showToast(dbHealth.data?.available ? 'success' : 'warning',
-                    dbHealth.data?.available ? 'Database connection is active' : 'Database connection unavailable');
+                this.showToast(
+                    available ? 'success' : 'warning',
+                    available ? 'Database connection is active' : 'Database connection unavailable'
+                );
             }
         } catch (err) {
             console.error('Health check failed:', err);
+            this.setDbStatusUI(false);
             if (showToast) {
-                this.showToast('error', 'Failed to check backend health');
+                this.showToast('error', 'Failed to reach backend health endpoint');
             }
         }
     }
 
     loadPage(page) {
-        // Update nav
-        document.querySelectorAll('.nav-link').forEach(link => {
+        document.querySelectorAll('.nav-link').forEach((link) => {
             link.classList.toggle('active', link.dataset.page === page);
         });
 
-        // Update pages
-        document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
-        const pageEl = document.getElementById(`page-${page}`);
-        if (pageEl) pageEl.classList.remove('hidden');
+        document.querySelectorAll('.page').forEach((p) => p.classList.add('hidden'));
+        document.getElementById(`page-${page}`)?.classList.remove('hidden');
 
-        // Update header
         const titles = {
             dashboard: { title: 'Dashboard', subtitle: 'Overview of college events and registrations' },
-            events: { title: 'Events Management', subtitle: 'Manage college events, venues, and ticket categories' },
+            events: { title: 'Events Management', subtitle: 'Manage college events, organizers, and venues' },
+            tickets: { title: 'Ticket Categories', subtitle: 'Manage event ticket tiers, pricing, and inventory' },
+            venues: { title: 'Venues Management', subtitle: 'Manage campus and external event locations' },
+            departments: { title: 'Departments Management', subtitle: 'Manage academic departments and codes' },
             students: { title: 'Student Management', subtitle: 'Manage student profiles and department assignments' },
             registrations: { title: 'Registration Management', subtitle: 'View and manage student event registrations' },
-            attendance: { title: 'Attendance Management', subtitle: 'Record and manage event attendance' },
+            attendance: { title: 'Attendance Management', subtitle: 'Record and manage event check-ins' },
+            payments: { title: 'Payments Management', subtitle: 'Track and record registration payment transactions' },
             analytics: { title: 'Analytics & Reports', subtitle: 'Insights on participation, attendance, and revenue' }
         };
 
@@ -264,53 +301,93 @@ class App {
 
         this.currentPage = page;
 
-        // Load page-specific data
         switch (page) {
-            case 'dashboard':
-                this.loadDashboard();
-                break;
-            case 'events':
-                this.loadEventsPage();
-                break;
-            case 'students':
-                this.loadStudentsPage();
-                break;
-            case 'registrations':
-                this.loadRegistrationsPage();
-                break;
-            case 'attendance':
-                this.loadAttendancePage();
-                break;
-            case 'analytics':
-                this.loadAnalyticsPage();
-                break;
+            case 'dashboard': this.loadDashboard(); break;
+            case 'events': this.loadEventsPage(); break;
+            case 'tickets': this.loadTicketsPage(); break;
+            case 'venues': this.loadVenuesPage(); break;
+            case 'departments': this.loadDepartmentsPage(); break;
+            case 'students': this.loadStudentsPage(); break;
+            case 'registrations': this.loadRegistrationsPage(); break;
+            case 'attendance': this.loadAttendancePage(); break;
+            case 'payments': this.loadPaymentsPage(); break;
+            case 'analytics': this.loadAnalyticsPage(); break;
         }
+    }
+
+    // Loading state helpers
+    showLoading(containerId) {
+        const container = document.getElementById(containerId);
+        if (!container || container.querySelector('.loading-overlay')) return;
+        const overlay = document.createElement('div');
+        overlay.className = 'loading-overlay';
+        overlay.innerHTML = '<div class="spinner" aria-label="Loading"></div>';
+        container.appendChild(overlay);
+    }
+
+    hideLoading(containerId) {
+        document.getElementById(containerId)?.querySelector('.loading-overlay')?.remove();
     }
 
     // Dashboard
     async loadDashboard() {
-        if (!this.api.isLiveMode()) {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
             this.setOfflineStats();
             return;
         }
 
-        try {
-            const [summary] = await Promise.all([
-                this.api.getSummary()
-            ]);
+        const requests = [
+            ['summary', this.api.getSummary()],
+            ['events', this.api.getEvents()],
+            ['popularity', this.api.getEventPopularity()],
+            ['participation', this.api.getParticipation()]
+        ];
+        const results = await Promise.allSettled(requests.map(([, promise]) => promise));
 
-            if (summary.success) {
-                document.getElementById('statStudents').textContent = summary.data.total_students.toLocaleString();
-                document.getElementById('statEvents').textContent = summary.data.total_events.toLocaleString();
-                document.getElementById('statRegistrations').textContent = summary.data.total_registrations.toLocaleString();
-                document.getElementById('statAttendance').textContent = summary.data.total_attendance_records.toLocaleString();
-                document.getElementById('statRevenue').textContent = this.formatCurrency(summary.data.total_revenue);
-            }
+        const [summary, events, popularity, participation] = results;
+        const failures = results
+            .map((result, index) => ({ label: requests[index][0], result }))
+            .filter(({ result }) => result.status === 'rejected');
 
-            await this.loadDashboardTables();
-        } catch (err) {
-            console.error('Failed to load dashboard:', err);
+        if (summary.status === 'fulfilled' && summary.value.success) {
+            const data = summary.value.data || {};
+            document.getElementById('statStudents').textContent = (data.total_students ?? 0).toLocaleString();
+            document.getElementById('statEvents').textContent = (data.total_events ?? 0).toLocaleString();
+            document.getElementById('statRegistrations').textContent = (data.total_registrations ?? 0).toLocaleString();
+            document.getElementById('statAttendance').textContent = (data.total_attendance_records ?? 0).toLocaleString();
+            document.getElementById('statRevenue').textContent = this.formatCurrency(data.total_revenue);
+        } else {
             this.setOfflineStats();
+        }
+
+        if (events.status === 'fulfilled' && events.value.success) {
+            this.renderRecentEvents(events.value.data.slice(0, 5));
+        } else {
+            this.renderEmptyTable('recentEventsBody', 4, 'Unable to load recent events.');
+        }
+
+        if (popularity.status === 'fulfilled' && popularity.value.success) {
+            this.renderPopularEvents(popularity.value.data.slice(0, 5));
+        } else {
+            this.renderEmptyTable('popularEventsBody', 3, 'Unable to load popular events.');
+        }
+
+        if (participation.status === 'fulfilled' && participation.value.success) {
+            this.renderDeptParticipation(participation.value.data);
+        } else {
+            this.renderEmptyTable('deptParticipationBody', 4, 'Unable to load department participation.');
+        }
+
+        if (failures.length > 0) {
+            const failedLabels = failures.map(({ label }) => label).join(', ');
+            const message = failures[0].result.reason?.message || 'Unknown error';
+            if (failures.length === results.length) {
+                console.error('Failed to load dashboard:', failures.map(({ result }) => result.reason));
+                this.showToast('error', `Failed to load dashboard (${failedLabels}): ${message}`);
+            } else {
+                console.warn('Some dashboard sections failed to load:', failures.map(({ label, result }) => ({ label, reason: result.reason })));
+                this.showToast('warning', `Some dashboard data could not load (${failedLabels}): ${message}`);
+            }
         }
     }
 
@@ -325,383 +402,716 @@ class App {
         this.renderEmptyTable('deptParticipationBody', 4);
     }
 
-    async loadDashboardTables() {
-        if (!this.api.isLiveMode()) return;
-
-        try {
-            const [events, popularity, participation] = await Promise.all([
-                this.api.getEvents(),
-                this.api.getEventPopularity(),
-                this.api.getParticipation()
-            ]);
-
-            if (events.success) {
-                this.renderRecentEvents(events.data.slice(0, 5));
-            }
-            if (popularity.success) {
-                this.renderPopularEvents(popularity.data.slice(0, 5));
-            }
-            if (participation.success) {
-                this.renderDeptParticipation(participation.data);
-            }
-        } catch (err) {
-            console.error('Failed to load dashboard tables:', err);
-        }
-    }
-
     renderRecentEvents(events) {
-        const tbody = document.getElementById('recentEventsBody');
         if (!events || events.length === 0) {
-            this.renderEmptyTable('recentEventsBody', 4);
+            this.renderEmptyTable('recentEventsBody', 4, 'No events recorded yet.');
             return;
         }
-        tbody.innerHTML = events.map(e => `
+        document.getElementById('recentEventsBody').innerHTML = events.map((e) => `
             <tr>
                 <td>${this.escapeHtml(e.title)}</td>
                 <td>${this.escapeHtml(e.venue_name || '—')}</td>
                 <td>${this.formatDateTime(e.start_time)}</td>
-                <td><span class="status-badge ${e.status}">${e.status}</span></td>
+                <td>${this.renderStatusBadge(e.status)}</td>
             </tr>
         `).join('');
     }
 
     renderPopularEvents(events) {
-        const tbody = document.getElementById('popularEventsBody');
         if (!events || events.length === 0) {
-            this.renderEmptyTable('popularEventsBody', 3);
+            this.renderEmptyTable('popularEventsBody', 3, 'No events recorded yet.');
             return;
         }
-        tbody.innerHTML = events.map(e => `
+        document.getElementById('popularEventsBody').innerHTML = events.map((e) => `
             <tr>
                 <td>${this.escapeHtml(e.title)}</td>
-                <td>${e.registration_count.toLocaleString()}</td>
+                <td>${(e.registration_count ?? 0).toLocaleString()}</td>
                 <td>${this.escapeHtml(e.venue_name || '—')}</td>
             </tr>
         `).join('');
     }
 
     renderDeptParticipation(departments) {
-        const tbody = document.getElementById('deptParticipationBody');
         if (!departments || departments.length === 0) {
-            this.renderEmptyTable('deptParticipationBody', 4);
+            this.renderEmptyTable('deptParticipationBody', 4, 'No department participation data available.');
             return;
         }
-        tbody.innerHTML = departments.map(d => `
+        document.getElementById('deptParticipationBody').innerHTML = departments.map((d) => `
             <tr>
                 <td>${this.escapeHtml(d.department_name)} (${this.escapeHtml(d.department_code)})</td>
-                <td>${d.total_students.toLocaleString()}</td>
-                <td>${d.total_registrations.toLocaleString()}</td>
-                <td>${d.participating_students.toLocaleString()}</td>
+                <td>${(d.total_students ?? 0).toLocaleString()}</td>
+                <td>${(d.total_registrations ?? 0).toLocaleString()}</td>
+                <td>${(d.participating_students ?? 0).toLocaleString()}</td>
             </tr>
         `).join('');
     }
 
     // Events Page
     async loadEventsPage() {
-        await this.loadVenuesForSelect();
-        await this.loadOrganizersForSelect();
-        await this.loadEventsTable();
+        await Promise.all([this.loadVenuesForSelect(), this.loadOrganizersForSelect()]);
+        await this.loadEventsData();
     }
 
-    async loadEventsTable() {
-        if (!this.api.isLiveMode()) {
+    async loadEventsData() {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.data.events = [];
             this.renderEmptyTable('eventsTableBody', 8);
             this.renderPagination('eventsPagination', 0);
             return;
         }
 
+        this.showLoading('eventsTableContainer');
         try {
             const res = await this.api.getEvents();
-            if (res.success) {
-                let events = res.data;
-
-                // Apply filters
-                if (this.filters.events.search) {
-                    const search = this.filters.events.search.toLowerCase();
-                    events = events.filter(e =>
-                        e.title.toLowerCase().includes(search) ||
-                        e.venue_name?.toLowerCase().includes(search) ||
-                        e.organizer_first_name?.toLowerCase().includes(search) ||
-                        e.organizer_last_name?.toLowerCase().includes(search)
-                    );
-                }
-                if (this.filters.events.status) {
-                    events = events.filter(e =>
-                        String(e.status || '').toLowerCase().trim() === this.filters.events.status.toLowerCase()
-                    );
-                }
-
-                this.pagination.events.total = events.length;
-                const start = (this.pagination.events.page - 1) * this.pagination.events.limit;
-                const paginated = events.slice(start, start + this.pagination.events.limit);
-
-                this.renderEventsTable(paginated);
-                this.renderPagination('eventsPagination', this.pagination.events.total);
-            }
+            this.data.events = res.success ? res.data : [];
+            this.renderFilteredEvents();
         } catch (err) {
             console.error('Failed to load events:', err);
-            this.renderEmptyTable('eventsTableBody', 8);
+            this.showToast('error', `Failed to load events: ${err.message}`);
+            this.renderEmptyTable('eventsTableBody', 8, err.message);
+            this.renderPagination('eventsPagination', 0);
+        } finally {
+            this.hideLoading('eventsTableContainer');
         }
+    }
+
+    renderFilteredEvents() {
+        let events = this.data.events || [];
+        if (this.filters.events.search) {
+            const search = this.filters.events.search.toLowerCase();
+            events = events.filter((e) =>
+                (e.title || '').toLowerCase().includes(search) ||
+                (e.venue_name || '').toLowerCase().includes(search) ||
+                this.formatFullName(e.organizer_first_name, e.organizer_last_name).toLowerCase().includes(search)
+            );
+        }
+        if (this.filters.events.status) {
+            const target = this.filters.events.status.toLowerCase();
+            events = events.filter((e) => String(e.status || '').toLowerCase().trim() === target);
+        }
+
+        const { page, paginated, total } = this.paginateList('events', events);
+        this.pagination.events.page = page;
+        this.renderEventsTable(paginated, total);
+        this.renderPagination('eventsPagination', total);
     }
 
     renderEventsTable(events) {
         const tbody = document.getElementById('eventsTableBody');
         if (!events || events.length === 0) {
-            this.renderEmptyTable('eventsTableBody', 8);
+            const msg = this.filters.events.search || this.filters.events.status
+                ? 'No events match your search or filter.'
+                : 'No events found.';
+            this.renderEmptyTable('eventsTableBody', 8, msg);
             return;
         }
-        tbody.innerHTML = events.map(e => `
+        tbody.innerHTML = events.map((e) => `
             <tr>
                 <td>${e.event_id}</td>
                 <td>${this.escapeHtml(e.title)}</td>
                 <td>${this.escapeHtml(e.venue_name || '—')}</td>
-                <td>${this.escapeHtml((e.organizer_first_name || '') + ' ' + (e.organizer_last_name || '')) || '—'}</td>
+                <td>${this.escapeHtml(this.formatFullName(e.organizer_first_name, e.organizer_last_name))}</td>
                 <td>${this.formatDateTime(e.start_time)}</td>
                 <td>${this.formatDateTime(e.end_time)}</td>
-                <td><span class="status-badge ${e.status}">${e.status}</span></td>
+                <td>${this.renderStatusBadge(e.status)}</td>
                 <td>
                     <div class="action-buttons">
-                        <button class="btn-action edit" data-id="${e.event_id}" title="Edit">✏️</button>
-                        <button class="btn-action delete" data-id="${e.event_id}" title="Delete">🗑️</button>
+                        <button type="button" class="btn-action edit" data-id="${e.event_id}" title="Edit" aria-label="Edit event ${e.event_id}">✏️</button>
+                        <button type="button" class="btn-action delete" data-id="${e.event_id}" title="Delete" aria-label="Delete event ${e.event_id}">🗑️</button>
                     </div>
                 </td>
             </tr>
         `).join('');
 
-        // Bind action buttons
-        tbody.querySelectorAll('.btn-action.edit').forEach(btn => {
+        tbody.querySelectorAll('.btn-action.edit').forEach((btn) => {
             btn.addEventListener('click', () => this.openEventModal(btn.dataset.id));
         });
-        tbody.querySelectorAll('.btn-action.delete').forEach(btn => {
+        tbody.querySelectorAll('.btn-action.delete').forEach((btn) => {
             btn.addEventListener('click', () => this.confirmDelete('event', btn.dataset.id));
+        });
+    }
+
+    // Tickets Page
+    async loadTicketsPage() {
+        await this.loadEventsForFilter(['ticketsEventFilter', 'ticketEvent']);
+        await this.loadTicketsData();
+    }
+
+    async loadTicketsData() {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.data.tickets = [];
+            this.renderEmptyTable('ticketsTableBody', 7);
+            this.renderPagination('ticketsPagination', 0);
+            return;
+        }
+
+        this.showLoading('ticketsTableContainer');
+        try {
+            const res = await this.api.getTickets();
+            this.data.tickets = res.success ? res.data : [];
+            this.renderFilteredTickets();
+        } catch (err) {
+            console.error('Failed to load tickets:', err);
+            this.showToast('error', `Failed to load tickets: ${err.message}`);
+            this.renderEmptyTable('ticketsTableBody', 7, err.message);
+            this.renderPagination('ticketsPagination', 0);
+        } finally {
+            this.hideLoading('ticketsTableContainer');
+        }
+    }
+
+    renderFilteredTickets() {
+        let tickets = this.data.tickets || [];
+        if (this.filters.tickets.search) {
+            const search = this.filters.tickets.search.toLowerCase();
+            tickets = tickets.filter((t) =>
+                (t.name || '').toLowerCase().includes(search) ||
+                (t.event_title || '').toLowerCase().includes(search)
+            );
+        }
+        if (this.filters.tickets.event) {
+            tickets = tickets.filter((t) => String(t.event_id) === String(this.filters.tickets.event));
+        }
+
+        const { page, paginated, total } = this.paginateList('tickets', tickets);
+        this.pagination.tickets.page = page;
+        this.renderTicketsTable(paginated);
+        this.renderPagination('ticketsPagination', total);
+    }
+
+    renderTicketsTable(tickets) {
+        const tbody = document.getElementById('ticketsTableBody');
+        if (!tickets || tickets.length === 0) {
+            const msg = this.filters.tickets.search || this.filters.tickets.event
+                ? 'No tickets match your filter.'
+                : 'No tickets found.';
+            this.renderEmptyTable('ticketsTableBody', 7, msg);
+            return;
+        }
+        tbody.innerHTML = tickets.map((t) => {
+            const saleWindow = (t.sale_start || t.sale_end)
+                ? `${this.formatDateTime(t.sale_start)} — ${this.formatDateTime(t.sale_end)}`
+                : 'Always open';
+            return `
+                <tr>
+                    <td>${t.ticket_id}</td>
+                    <td>${this.escapeHtml(t.event_title || `Event #${t.event_id}`)}</td>
+                    <td>${this.escapeHtml(t.name)}</td>
+                    <td>${this.formatCurrency(t.price)}</td>
+                    <td>${(t.quantity_available ?? 0).toLocaleString()}</td>
+                    <td>${saleWindow}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button type="button" class="btn-action edit" data-id="${t.ticket_id}" title="Edit" aria-label="Edit ticket ${t.ticket_id}">✏️</button>
+                            <button type="button" class="btn-action delete" data-id="${t.ticket_id}" title="Delete" aria-label="Delete ticket ${t.ticket_id}">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        tbody.querySelectorAll('.btn-action.edit').forEach((btn) => {
+            btn.addEventListener('click', () => this.openTicketModal(btn.dataset.id));
+        });
+        tbody.querySelectorAll('.btn-action.delete').forEach((btn) => {
+            btn.addEventListener('click', () => this.confirmDelete('ticket', btn.dataset.id));
+        });
+    }
+
+    // Venues Page
+    async loadVenuesPage() {
+        await this.loadVenuesData();
+    }
+
+    async loadVenuesData() {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.data.venues = [];
+            this.renderEmptyTable('venuesTableBody', 6);
+            this.renderPagination('venuesPagination', 0);
+            return;
+        }
+
+        this.showLoading('venuesTableContainer');
+        try {
+            const res = await this.api.getVenues();
+            this.data.venues = res.success ? res.data : [];
+            this.renderFilteredVenues();
+        } catch (err) {
+            console.error('Failed to load venues:', err);
+            this.showToast('error', `Failed to load venues: ${err.message}`);
+            this.renderEmptyTable('venuesTableBody', 6, err.message);
+            this.renderPagination('venuesPagination', 0);
+        } finally {
+            this.hideLoading('venuesTableContainer');
+        }
+    }
+
+    renderFilteredVenues() {
+        let venues = this.data.venues || [];
+        if (this.filters.venues.search) {
+            const search = this.filters.venues.search.toLowerCase();
+            venues = venues.filter((v) =>
+                (v.name || '').toLowerCase().includes(search) ||
+                (v.city || '').toLowerCase().includes(search) ||
+                (v.address || '').toLowerCase().includes(search)
+            );
+        }
+
+        const { page, paginated, total } = this.paginateList('venues', venues);
+        this.pagination.venues.page = page;
+        this.renderVenuesTable(paginated);
+        this.renderPagination('venuesPagination', total);
+    }
+
+    renderVenuesTable(venues) {
+        const tbody = document.getElementById('venuesTableBody');
+        if (!venues || venues.length === 0) {
+            this.renderEmptyTable('venuesTableBody', 6, this.filters.venues.search ? 'No venues match your search.' : 'No venues found.');
+            return;
+        }
+        tbody.innerHTML = venues.map((v) => `
+            <tr>
+                <td>${v.venue_id}</td>
+                <td>${this.escapeHtml(v.name)}</td>
+                <td>${this.escapeHtml(v.city || '—')}</td>
+                <td>${this.escapeHtml(v.address || '—')}</td>
+                <td>${(v.capacity ?? 0).toLocaleString()}</td>
+                <td>
+                    <div class="action-buttons">
+                        <button type="button" class="btn-action edit" data-id="${v.venue_id}" title="Edit" aria-label="Edit venue ${v.venue_id}">✏️</button>
+                        <button type="button" class="btn-action delete" data-id="${v.venue_id}" title="Delete" aria-label="Delete venue ${v.venue_id}">🗑️</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.btn-action.edit').forEach((btn) => {
+            btn.addEventListener('click', () => this.openVenueModal(btn.dataset.id));
+        });
+        tbody.querySelectorAll('.btn-action.delete').forEach((btn) => {
+            btn.addEventListener('click', () => this.confirmDelete('venue', btn.dataset.id));
+        });
+    }
+
+    // Departments Page
+    async loadDepartmentsPage() {
+        await this.loadDepartmentsData();
+    }
+
+    async loadDepartmentsData() {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.data.departments = [];
+            this.renderEmptyTable('departmentsTableBody', 4);
+            this.renderPagination('departmentsPagination', 0);
+            return;
+        }
+
+        this.showLoading('departmentsTableContainer');
+        try {
+            const res = await this.api.getDepartments();
+            this.data.departments = res.success ? res.data : [];
+            this.renderFilteredDepartments();
+        } catch (err) {
+            console.error('Failed to load departments:', err);
+            this.showToast('error', `Failed to load departments: ${err.message}`);
+            this.renderEmptyTable('departmentsTableBody', 4, err.message);
+            this.renderPagination('departmentsPagination', 0);
+        } finally {
+            this.hideLoading('departmentsTableContainer');
+        }
+    }
+
+    renderFilteredDepartments() {
+        let depts = this.data.departments || [];
+        if (this.filters.departments.search) {
+            const search = this.filters.departments.search.toLowerCase();
+            depts = depts.filter((d) =>
+                (d.department_name || '').toLowerCase().includes(search) ||
+                (d.department_code || '').toLowerCase().includes(search)
+            );
+        }
+
+        const { page, paginated, total } = this.paginateList('departments', depts);
+        this.pagination.departments.page = page;
+        this.renderDepartmentsTable(paginated);
+        this.renderPagination('departmentsPagination', total);
+    }
+
+    renderDepartmentsTable(departments) {
+        const tbody = document.getElementById('departmentsTableBody');
+        if (!departments || departments.length === 0) {
+            this.renderEmptyTable('departmentsTableBody', 4, this.filters.departments.search ? 'No departments match your search.' : 'No departments found.');
+            return;
+        }
+        tbody.innerHTML = departments.map((d) => `
+            <tr>
+                <td>${d.department_id}</td>
+                <td>${this.escapeHtml(d.department_name)}</td>
+                <td>${this.escapeHtml(d.department_code)}</td>
+                <td>
+                    <div class="action-buttons">
+                        <button type="button" class="btn-action edit" data-id="${d.department_id}" title="Edit" aria-label="Edit department ${d.department_id}">✏️</button>
+                        <button type="button" class="btn-action delete" data-id="${d.department_id}" title="Delete" aria-label="Delete department ${d.department_id}">🗑️</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.btn-action.edit').forEach((btn) => {
+            btn.addEventListener('click', () => this.openDepartmentModal(btn.dataset.id));
+        });
+        tbody.querySelectorAll('.btn-action.delete').forEach((btn) => {
+            btn.addEventListener('click', () => this.confirmDelete('department', btn.dataset.id));
         });
     }
 
     // Students Page
     async loadStudentsPage() {
         await this.loadDepartmentsForSelect();
-        await this.loadStudentsTable();
+        await this.loadStudentsData();
     }
 
-    async loadStudentsTable() {
-        if (!this.api.isLiveMode()) {
+    async loadStudentsData() {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.data.students = [];
             this.renderEmptyTable('studentsTableBody', 7);
             this.renderPagination('studentsPagination', 0);
             return;
         }
 
+        this.showLoading('studentsTableContainer');
         try {
             const res = await this.api.getStudents();
-            if (res.success) {
-                let students = res.data;
-
-                // Apply filters
-                if (this.filters.students.search) {
-                    const search = this.filters.students.search.toLowerCase();
-                    students = students.filter(s =>
-                        s.first_name.toLowerCase().includes(search) ||
-                        s.last_name.toLowerCase().includes(search) ||
-                        s.email.toLowerCase().includes(search)
-                    );
-                }
-                if (this.filters.students.department) {
-                    students = students.filter(s => s.department_id == this.filters.students.department);
-                }
-
-                this.pagination.students.total = students.length;
-                const start = (this.pagination.students.page - 1) * this.pagination.students.limit;
-                const paginated = students.slice(start, start + this.pagination.students.limit);
-
-                this.renderStudentsTable(paginated);
-                this.renderPagination('studentsPagination', this.pagination.students.total);
-            }
+            this.data.students = res.success ? res.data : [];
+            this.renderFilteredStudents();
         } catch (err) {
             console.error('Failed to load students:', err);
-            this.renderEmptyTable('studentsTableBody', 7);
+            this.showToast('error', `Failed to load students: ${err.message}`);
+            this.renderEmptyTable('studentsTableBody', 7, err.message);
+            this.renderPagination('studentsPagination', 0);
+        } finally {
+            this.hideLoading('studentsTableContainer');
         }
+    }
+
+    renderFilteredStudents() {
+        let students = this.data.students || [];
+        if (this.filters.students.search) {
+            const search = this.filters.students.search.toLowerCase();
+            students = students.filter((s) =>
+                (s.first_name || '').toLowerCase().includes(search) ||
+                (s.last_name || '').toLowerCase().includes(search) ||
+                (s.email || '').toLowerCase().includes(search)
+            );
+        }
+        if (this.filters.students.department) {
+            students = students.filter((s) => String(s.department_id) === String(this.filters.students.department));
+        }
+
+        const { page, paginated, total } = this.paginateList('students', students);
+        this.pagination.students.page = page;
+        this.renderStudentsTable(paginated);
+        this.renderPagination('studentsPagination', total);
     }
 
     renderStudentsTable(students) {
         const tbody = document.getElementById('studentsTableBody');
         if (!students || students.length === 0) {
-            this.renderEmptyTable('studentsTableBody', 7);
+            const msg = this.filters.students.search || this.filters.students.department
+                ? 'No students match your search or filter.'
+                : 'No students found.';
+            this.renderEmptyTable('studentsTableBody', 7, msg);
             return;
         }
-        tbody.innerHTML = students.map(s => `
+        tbody.innerHTML = students.map((s) => `
             <tr>
                 <td>${s.student_id}</td>
-                <td>${this.escapeHtml(s.first_name + ' ' + s.last_name)}</td>
+                <td>${this.escapeHtml(this.formatFullName(s.first_name, s.last_name))}</td>
                 <td>${this.escapeHtml(s.email)}</td>
                 <td>${this.escapeHtml(s.phone || '—')}</td>
                 <td>${this.escapeHtml(s.department_name || '—')}</td>
-                <td>${s.year_of_study}</td>
+                <td>${s.year_of_study ?? '—'}</td>
                 <td>
                     <div class="action-buttons">
-                        <button class="btn-action edit" data-id="${s.student_id}" title="Edit">✏️</button>
-                        <button class="btn-action delete" data-id="${s.student_id}" title="Delete">🗑️</button>
+                        <button type="button" class="btn-action edit" data-id="${s.student_id}" title="Edit" aria-label="Edit student ${s.student_id}">✏️</button>
+                        <button type="button" class="btn-action delete" data-id="${s.student_id}" title="Delete" aria-label="Delete student ${s.student_id}">🗑️</button>
                     </div>
                 </td>
             </tr>
         `).join('');
 
-        tbody.querySelectorAll('.btn-action.edit').forEach(btn => {
+        tbody.querySelectorAll('.btn-action.edit').forEach((btn) => {
             btn.addEventListener('click', () => this.openStudentModal(btn.dataset.id));
         });
-        tbody.querySelectorAll('.btn-action.delete').forEach(btn => {
+        tbody.querySelectorAll('.btn-action.delete').forEach((btn) => {
             btn.addEventListener('click', () => this.confirmDelete('student', btn.dataset.id));
         });
     }
 
     // Registrations Page
     async loadRegistrationsPage() {
-        await this.loadEventsForFilter();
-        await this.loadStudentsForSelect();
-        await this.loadTicketsForSelect();
-        await this.loadRegistrationsTable();
+        await Promise.all([
+            this.loadEventsForFilter(['registrationsEventFilter']),
+            this.loadStudentsForSelect(),
+            this.loadTicketsForSelect()
+        ]);
+        await this.loadRegistrationsData();
     }
 
-    async loadRegistrationsTable() {
-        if (!this.api.isLiveMode()) {
+    async loadRegistrationsData() {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.data.registrations = [];
             this.renderEmptyTable('registrationsTableBody', 7);
             this.renderPagination('registrationsPagination', 0);
             return;
         }
 
+        this.showLoading('registrationsTableContainer');
         try {
             const res = await this.api.getRegistrations();
-            if (res.success) {
-                let regs = res.data;
-
-                // Apply filters
-                if (this.filters.registrations.search) {
-                    const search = this.filters.registrations.search.toLowerCase();
-                    regs = regs.filter(r =>
-                        (r.student_first_name + ' ' + r.student_last_name).toLowerCase().includes(search) ||
-                        r.student_email.toLowerCase().includes(search)
-                    );
-                }
-                if (this.filters.registrations.event) {
-                    regs = regs.filter(r => r.event_id == this.filters.registrations.event);
-                }
-                if (this.filters.registrations.status) {
-                    regs = regs.filter(r =>
-                        String(r.status || '').toLowerCase().trim() === this.filters.registrations.status.toLowerCase()
-                    );
-                }
-
-                this.pagination.registrations.total = regs.length;
-                const start = (this.pagination.registrations.page - 1) * this.pagination.registrations.limit;
-                const paginated = regs.slice(start, start + this.pagination.registrations.limit);
-
-                this.renderRegistrationsTable(paginated);
-                this.renderPagination('registrationsPagination', this.pagination.registrations.total);
-            }
+            this.data.registrations = res.success ? res.data : [];
+            this.renderFilteredRegistrations();
         } catch (err) {
             console.error('Failed to load registrations:', err);
-            this.renderEmptyTable('registrationsTableBody', 7);
+            this.showToast('error', `Failed to load registrations: ${err.message}`);
+            this.renderEmptyTable('registrationsTableBody', 7, err.message);
+            this.renderPagination('registrationsPagination', 0);
+        } finally {
+            this.hideLoading('registrationsTableContainer');
         }
+    }
+
+    renderFilteredRegistrations() {
+        let regs = this.data.registrations || [];
+        if (this.filters.registrations.search) {
+            const search = this.filters.registrations.search.toLowerCase();
+            regs = regs.filter((r) =>
+                this.formatFullName(r.student_first_name, r.student_last_name).toLowerCase().includes(search) ||
+                (r.student_email || '').toLowerCase().includes(search)
+            );
+        }
+        if (this.filters.registrations.event) {
+            regs = regs.filter((r) => String(r.event_id) === String(this.filters.registrations.event));
+        }
+        if (this.filters.registrations.status) {
+            const target = this.filters.registrations.status.toLowerCase();
+            regs = regs.filter((r) => String(r.status || '').toLowerCase().trim() === target);
+        }
+
+        const { page, paginated, total } = this.paginateList('registrations', regs);
+        this.pagination.registrations.page = page;
+        this.renderRegistrationsTable(paginated);
+        this.renderPagination('registrationsPagination', total);
     }
 
     renderRegistrationsTable(regs) {
         const tbody = document.getElementById('registrationsTableBody');
         if (!regs || regs.length === 0) {
-            this.renderEmptyTable('registrationsTableBody', 7);
+            const msg = this.filters.registrations.search || this.filters.registrations.event || this.filters.registrations.status
+                ? 'No registrations match your search or filter.'
+                : 'No registrations found.';
+            this.renderEmptyTable('registrationsTableBody', 7, msg);
             return;
         }
-        tbody.innerHTML = regs.map(r => `
+        tbody.innerHTML = regs.map((r) => `
             <tr>
                 <td>${r.registration_id}</td>
-                <td>${this.escapeHtml(r.student_first_name + ' ' + r.student_last_name)}</td>
+                <td>${this.escapeHtml(this.formatFullName(r.student_first_name, r.student_last_name))}</td>
                 <td>${this.escapeHtml(r.event_title || '—')}</td>
                 <td>${this.escapeHtml(r.ticket_name || '—')}</td>
                 <td>${this.formatDateTime(r.registration_time)}</td>
-                <td><span class="status-badge ${r.status}">${r.status}</span></td>
+                <td>${this.renderStatusBadge(r.status)}</td>
                 <td>
                     <div class="action-buttons">
-                        <button class="btn-action delete" data-id="${r.registration_id}" title="Delete">🗑️</button>
+                        <button type="button" class="btn-action edit" data-id="${r.registration_id}" title="Edit" aria-label="Edit registration ${r.registration_id}">✏️</button>
+                        <button type="button" class="btn-action delete" data-id="${r.registration_id}" title="Delete" aria-label="Delete registration ${r.registration_id}">🗑️</button>
                     </div>
                 </td>
             </tr>
         `).join('');
 
-        tbody.querySelectorAll('.btn-action.delete').forEach(btn => {
+        tbody.querySelectorAll('.btn-action.edit').forEach((btn) => {
+            btn.addEventListener('click', () => this.openRegistrationModal(btn.dataset.id));
+        });
+        tbody.querySelectorAll('.btn-action.delete').forEach((btn) => {
             btn.addEventListener('click', () => this.confirmDelete('registration', btn.dataset.id));
         });
     }
 
     // Attendance Page
     async loadAttendancePage() {
-        await this.loadEventsForFilter();
-        await this.loadStudentsForSelect();
-        await this.loadRegistrationsForSelect();
-        await this.loadAttendanceTable();
+        await Promise.all([
+            this.loadEventsForFilter(['attendanceEventFilter']),
+            this.loadStudentsForSelect()
+        ]);
+        await this.loadAttendanceData();
+        await this.loadRegistrationsForAttendanceSelect();
     }
 
-    async loadAttendanceTable() {
-        if (!this.api.isLiveMode()) {
+    async loadAttendanceData() {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.data.attendance = [];
             this.renderEmptyTable('attendanceTableBody', 6);
             this.renderPagination('attendancePagination', 0);
             return;
         }
 
+        this.showLoading('attendanceTableContainer');
         try {
             const res = await this.api.getAttendance();
-            if (res.success) {
-                let records = res.data;
-
-                // Apply filters
-                if (this.filters.attendance.search) {
-                    const search = this.filters.attendance.search.toLowerCase();
-                    records = records.filter(a =>
-                        (a.student_first_name + ' ' + a.student_last_name).toLowerCase().includes(search)
-                    );
-                }
-                if (this.filters.attendance.event) {
-                    records = records.filter(a => a.event_id == this.filters.attendance.event);
-                }
-
-                this.pagination.attendance.total = records.length;
-                const start = (this.pagination.attendance.page - 1) * this.pagination.attendance.limit;
-                const paginated = records.slice(start, start + this.pagination.attendance.limit);
-
-                this.renderAttendanceTable(paginated);
-                this.renderPagination('attendancePagination', this.pagination.attendance.total);
-            }
+            this.data.attendance = res.success ? res.data : [];
+            this.renderFilteredAttendance();
         } catch (err) {
             console.error('Failed to load attendance:', err);
-            this.renderEmptyTable('attendanceTableBody', 6);
+            this.showToast('error', `Failed to load attendance: ${err.message}`);
+            this.renderEmptyTable('attendanceTableBody', 6, err.message);
+            this.renderPagination('attendancePagination', 0);
+        } finally {
+            this.hideLoading('attendanceTableContainer');
         }
+    }
+
+    renderFilteredAttendance() {
+        let records = this.data.attendance || [];
+        if (this.filters.attendance.search) {
+            const search = this.filters.attendance.search.toLowerCase();
+            records = records.filter((a) =>
+                this.formatFullName(a.student_first_name, a.student_last_name).toLowerCase().includes(search)
+            );
+        }
+        if (this.filters.attendance.event) {
+            records = records.filter((a) => String(a.event_id) === String(this.filters.attendance.event));
+        }
+
+        const { page, paginated, total } = this.paginateList('attendance', records);
+        this.pagination.attendance.page = page;
+        this.renderAttendanceTable(paginated);
+        this.renderPagination('attendancePagination', total);
     }
 
     renderAttendanceTable(records) {
         const tbody = document.getElementById('attendanceTableBody');
         if (!records || records.length === 0) {
-            this.renderEmptyTable('attendanceTableBody', 6);
+            const msg = this.filters.attendance.search || this.filters.attendance.event
+                ? 'No attendance records match your search or filter.'
+                : 'No attendance records found.';
+            this.renderEmptyTable('attendanceTableBody', 6, msg);
             return;
         }
-        tbody.innerHTML = records.map(a => `
+        tbody.innerHTML = records.map((a) => `
             <tr>
                 <td>${a.attendance_id}</td>
-                <td>${this.escapeHtml(a.student_first_name + ' ' + a.student_last_name)}</td>
+                <td>${this.escapeHtml(this.formatFullName(a.student_first_name, a.student_last_name))}</td>
                 <td>${this.escapeHtml(a.event_title || '—')}</td>
                 <td>${this.formatDateTime(a.checkin_time)}</td>
-                <td>${this.escapeHtml(a.checked_by_first_name + ' ' + a.checked_by_last_name) || '—'}</td>
+                <td>${this.escapeHtml(this.formatFullName(a.checked_by_first_name, a.checked_by_last_name))}</td>
                 <td>
                     <div class="action-buttons">
-                        <button class="btn-action delete" data-id="${a.attendance_id}" title="Delete">🗑️</button>
+                        <button type="button" class="btn-action edit" data-id="${a.attendance_id}" title="Edit" aria-label="Edit attendance ${a.attendance_id}">✏️</button>
+                        <button type="button" class="btn-action delete" data-id="${a.attendance_id}" title="Delete" aria-label="Delete attendance ${a.attendance_id}">🗑️</button>
                     </div>
                 </td>
             </tr>
         `).join('');
 
-        tbody.querySelectorAll('.btn-action.delete').forEach(btn => {
+        tbody.querySelectorAll('.btn-action.edit').forEach((btn) => {
+            btn.addEventListener('click', () => this.openAttendanceModal(btn.dataset.id));
+        });
+        tbody.querySelectorAll('.btn-action.delete').forEach((btn) => {
             btn.addEventListener('click', () => this.confirmDelete('attendance', btn.dataset.id));
+        });
+    }
+
+    // Payments Page
+    async loadPaymentsPage() {
+        await this.loadPaymentsData();
+        await this.loadRegistrationsForPaymentSelect();
+    }
+
+    async loadPaymentsData() {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.data.payments = [];
+            this.renderEmptyTable('paymentsTableBody', 10);
+            this.renderPagination('paymentsPagination', 0);
+            return;
+        }
+
+        this.showLoading('paymentsTableContainer');
+        try {
+            const res = await this.api.getPayments();
+            this.data.payments = res.success ? res.data : [];
+            this.renderFilteredPayments();
+        } catch (err) {
+            console.error('Failed to load payments:', err);
+            this.showToast('error', `Failed to load payments: ${err.message}`);
+            this.renderEmptyTable('paymentsTableBody', 10, err.message);
+            this.renderPagination('paymentsPagination', 0);
+        } finally {
+            this.hideLoading('paymentsTableContainer');
+        }
+    }
+
+    renderFilteredPayments() {
+        let payments = this.data.payments || [];
+        if (this.filters.payments.search) {
+            const search = this.filters.payments.search.toLowerCase();
+            payments = payments.filter((p) =>
+                this.formatFullName(p.student_first_name, p.student_last_name).toLowerCase().includes(search) ||
+                (p.event_title || '').toLowerCase().includes(search) ||
+                (p.transaction_reference || '').toLowerCase().includes(search)
+            );
+        }
+        if (this.filters.payments.status) {
+            const target = this.filters.payments.status.toLowerCase();
+            payments = payments.filter((p) => String(p.status || '').toLowerCase().trim() === target);
+        }
+
+        const { page, paginated, total } = this.paginateList('payments', payments);
+        this.pagination.payments.page = page;
+        this.renderPaymentsTable(paginated);
+        this.renderPagination('paymentsPagination', total);
+    }
+
+    renderPaymentsTable(payments) {
+        const tbody = document.getElementById('paymentsTableBody');
+        if (!payments || payments.length === 0) {
+            const msg = this.filters.payments.search || this.filters.payments.status
+                ? 'No payments match your search or filter.'
+                : 'No payment records found.';
+            this.renderEmptyTable('paymentsTableBody', 10, msg);
+            return;
+        }
+        tbody.innerHTML = payments.map((p) => `
+            <tr>
+                <td>${p.payment_id}</td>
+                <td>#${p.registration_id}</td>
+                <td>${this.escapeHtml(this.formatFullName(p.student_first_name, p.student_last_name))}</td>
+                <td>${this.escapeHtml(p.event_title || '—')}</td>
+                <td>${this.formatCurrency(p.amount)}</td>
+                <td>${this.escapeHtml(p.payment_method || '—')}</td>
+                <td>${this.formatDateTime(p.payment_time)}</td>
+                <td>${this.renderStatusBadge(p.status || 'pending')}</td>
+                <td>${this.escapeHtml(p.transaction_reference || '—')}</td>
+                <td>
+                    <div class="action-buttons">
+                        <button type="button" class="btn-action edit" data-id="${p.payment_id}" title="Edit" aria-label="Edit payment ${p.payment_id}">✏️</button>
+                        <button type="button" class="btn-action delete" data-id="${p.payment_id}" title="Delete" aria-label="Delete payment ${p.payment_id}">🗑️</button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+
+        tbody.querySelectorAll('.btn-action.edit').forEach((btn) => {
+            btn.addEventListener('click', () => this.openPaymentModal(btn.dataset.id));
+        });
+        tbody.querySelectorAll('.btn-action.delete').forEach((btn) => {
+            btn.addEventListener('click', () => this.confirmDelete('payment', btn.dataset.id));
         });
     }
 
     // Analytics Page
     async loadAnalyticsPage() {
-        if (!this.api.isLiveMode()) {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
             this.renderEmptyAnalytics();
             return;
         }
@@ -722,184 +1132,270 @@ class App {
             if (payments.success) this.renderAnalyticsPayments(payments.data);
         } catch (err) {
             console.error('Failed to load analytics:', err);
+            this.showToast('error', `Failed to load analytics: ${err.message}`);
             this.renderEmptyAnalytics();
         }
     }
 
     renderEmptyAnalytics() {
         ['analyticsDeptBody', 'analyticsEventBody', 'analyticsAttendanceBody', 'analyticsRevenueBody', 'analyticsPaymentBody']
-            .forEach(id => this.renderEmptyTable(id, 4));
+            .forEach((id) => this.renderEmptyTable(id, 4));
     }
 
     renderAnalyticsDept(data) {
         const tbody = document.getElementById('analyticsDeptBody');
-        tbody.innerHTML = (data || []).map(d => `
+        if (!data || data.length === 0) {
+            this.renderEmptyTable('analyticsDeptBody', 4, 'No department participation data.');
+            return;
+        }
+        tbody.innerHTML = data.map((d) => `
             <tr>
                 <td>${this.escapeHtml(d.department_name)} (${this.escapeHtml(d.department_code)})</td>
-                <td>${d.total_students.toLocaleString()}</td>
-                <td>${d.total_registrations.toLocaleString()}</td>
-                <td>${d.participating_students.toLocaleString()}</td>
+                <td>${(d.total_students ?? 0).toLocaleString()}</td>
+                <td>${(d.total_registrations ?? 0).toLocaleString()}</td>
+                <td>${(d.participating_students ?? 0).toLocaleString()}</td>
             </tr>
-        `).join('') || this.getEmptyRow(4);
+        `).join('');
     }
 
     renderAnalyticsEvent(data) {
         const tbody = document.getElementById('analyticsEventBody');
-        tbody.innerHTML = (data || []).map(e => `
+        if (!data || data.length === 0) {
+            this.renderEmptyTable('analyticsEventBody', 4, 'No event popularity data.');
+            return;
+        }
+        tbody.innerHTML = data.map((e) => `
             <tr>
                 <td>${this.escapeHtml(e.title)}</td>
-                <td>${e.registration_count.toLocaleString()}</td>
-                <td>${e.unique_students.toLocaleString()}</td>
+                <td>${(e.registration_count ?? 0).toLocaleString()}</td>
+                <td>${(e.unique_students ?? 0).toLocaleString()}</td>
                 <td>${this.escapeHtml(e.venue_name || '—')}</td>
             </tr>
-        `).join('') || this.getEmptyRow(4);
+        `).join('');
     }
 
     renderAnalyticsAttendance(data) {
         const tbody = document.getElementById('analyticsAttendanceBody');
-        tbody.innerHTML = (data || []).map(e => `
+        if (!data || data.length === 0) {
+            this.renderEmptyTable('analyticsAttendanceBody', 4, 'No attendance analytics data.');
+            return;
+        }
+        tbody.innerHTML = data.map((e) => `
             <tr>
                 <td>${this.escapeHtml(e.title)}</td>
-                <td>${e.registered_count.toLocaleString()}</td>
-                <td>${e.attended_count.toLocaleString()}</td>
-                <td>${e.attendance_percentage}%</td>
+                <td>${(e.registered_count ?? 0).toLocaleString()}</td>
+                <td>${(e.attended_count ?? 0).toLocaleString()}</td>
+                <td>${e.attendance_percentage ?? 0}%</td>
             </tr>
-        `).join('') || this.getEmptyRow(4);
+        `).join('');
     }
 
     renderAnalyticsRevenue(data) {
         const tbody = document.getElementById('analyticsRevenueBody');
-        tbody.innerHTML = (data || []).map(e => `
+        if (!data || data.length === 0) {
+            this.renderEmptyTable('analyticsRevenueBody', 4, 'No revenue analytics data.');
+            return;
+        }
+        tbody.innerHTML = data.map((e) => `
             <tr>
                 <td>${this.escapeHtml(e.title)}</td>
-                <td>${e.total_registrations.toLocaleString()}</td>
+                <td>${(e.total_registrations ?? 0).toLocaleString()}</td>
                 <td>${this.formatCurrency(e.total_revenue)}</td>
                 <td>${this.formatCurrency(e.average_payment)}</td>
             </tr>
-        `).join('') || this.getEmptyRow(4);
+        `).join('');
     }
 
     renderAnalyticsPayments(data) {
         const tbody = document.getElementById('analyticsPaymentBody');
-        tbody.innerHTML = (data || []).map(p => `
+        if (!data || data.length === 0) {
+            this.renderEmptyTable('analyticsPaymentBody', 4, 'No payment method data.');
+            return;
+        }
+        tbody.innerHTML = data.map((p) => `
             <tr>
-                <td>${this.escapeHtml(p.payment_method)}</td>
-                <td>${p.payment_count.toLocaleString()}</td>
+                <td>${this.escapeHtml(p.payment_method || '—')}</td>
+                <td>${(p.payment_count ?? 0).toLocaleString()}</td>
                 <td>${this.formatCurrency(p.total_amount)}</td>
                 <td>${this.formatCurrency(p.average_amount)}</td>
             </tr>
-        `).join('') || this.getEmptyRow(4);
+        `).join('');
     }
 
-    // Helpers for dropdowns
+    // Dropdown Helpers (preserving filter selection across page revisits)
     async loadDepartmentsForSelect() {
-        if (!this.api.isLiveMode()) return;
+        if (!this.api.isLiveMode() || !this.dbAvailable) return;
         try {
             const res = await this.api.getDepartments();
             if (res.success) {
                 const select = document.getElementById('studentDepartment');
                 const filter = document.getElementById('studentsDeptFilter');
-                const options = res.data.map(d => `<option value="${d.department_id}">${this.escapeHtml(d.department_name)}</option>`).join('');
+                const options = res.data.map((d) => `<option value="${d.department_id}">${this.escapeHtml(d.department_name)}</option>`).join('');
                 if (select) select.innerHTML = '<option value="">Select Department</option>' + options;
-                if (filter) filter.innerHTML = '<option value="">All Departments</option>' + options;
+                if (filter) {
+                    filter.innerHTML = '<option value="">All Departments</option>' + options;
+                    this.restoreFilterSelect(filter, this.filters.students, 'department');
+                }
             }
         } catch (err) {
             console.error('Failed to load departments:', err);
+            this.showToast('error', `Failed to load departments: ${err.message}`);
         }
     }
 
     async loadOrganizersForSelect() {
-        if (!this.api.isLiveMode()) return;
+        if (!this.api.isLiveMode() || !this.dbAvailable) return;
         try {
             const res = await this.api.getStudents();
             if (res.success) {
                 const select = document.getElementById('eventOrganizer');
-                const options = res.data.map(s => `<option value="${s.student_id}">${this.escapeHtml(s.first_name + ' ' + s.last_name)}</option>`).join('');
+                const options = res.data.map((s) => `<option value="${s.student_id}">${this.escapeHtml(this.formatFullName(s.first_name, s.last_name))}</option>`).join('');
                 if (select) select.innerHTML = '<option value="">Select Organizer</option>' + options;
             }
         } catch (err) {
             console.error('Failed to load organizers:', err);
+            this.showToast('error', `Failed to load organizers: ${err.message}`);
         }
     }
 
     async loadVenuesForSelect() {
-        if (!this.api.isLiveMode()) return;
+        if (!this.api.isLiveMode() || !this.dbAvailable) return;
         try {
             const res = await this.api.getVenues();
             if (res.success) {
                 const select = document.getElementById('eventVenue');
-                const options = res.data.map(v => `<option value="${v.venue_id}">${this.escapeHtml(v.name)}</option>`).join('');
+                const options = res.data.map((v) => `<option value="${v.venue_id}">${this.escapeHtml(v.name)}</option>`).join('');
                 if (select) select.innerHTML = '<option value="">Select Venue</option>' + options;
             }
         } catch (err) {
             console.error('Failed to load venues:', err);
+            this.showToast('error', `Failed to load venues: ${err.message}`);
         }
     }
 
-    async loadEventsForFilter() {
-        if (!this.api.isLiveMode()) return;
+    async loadEventsForFilter(selectIds) {
+        if (!this.api.isLiveMode() || !this.dbAvailable) return;
         try {
             const res = await this.api.getEvents();
             if (res.success) {
-                const filters = ['registrationsEventFilter', 'attendanceEventFilter'];
-                const options = res.data.map(e => `<option value="${e.event_id}">${this.escapeHtml(e.title)}</option>`).join('');
-                filters.forEach(id => {
+                const options = res.data.map((e) => `<option value="${e.event_id}">#${e.event_id} - ${this.escapeHtml(e.title)}</option>`).join('');
+                selectIds.forEach((id) => {
                     const select = document.getElementById(id);
-                    if (select) select.innerHTML = '<option value="">All Events</option>' + options;
+                    if (!select) return;
+                    const isFilter = id.endsWith('Filter');
+                    select.innerHTML = `<option value="">${isFilter ? 'All Events' : 'Select Event'}</option>` + options;
+                    if (id === 'ticketsEventFilter') this.restoreFilterSelect(select, this.filters.tickets, 'event');
+                    if (id === 'registrationsEventFilter') this.restoreFilterSelect(select, this.filters.registrations, 'event');
+                    if (id === 'attendanceEventFilter') this.restoreFilterSelect(select, this.filters.attendance, 'event');
                 });
             }
         } catch (err) {
-            console.error('Failed to load events for filter:', err);
+            console.error('Failed to load events for select:', err);
+            this.showToast('error', `Failed to load events list: ${err.message}`);
+        }
+    }
+
+    restoreFilterSelect(selectEl, filterObj, filterKey) {
+        const saved = filterObj[filterKey];
+        if (!saved) return;
+        const exists = Array.from(selectEl.options).some((opt) => opt.value === String(saved));
+        if (exists) {
+            selectEl.value = String(saved);
+        } else {
+            filterObj[filterKey] = '';
+            selectEl.value = '';
         }
     }
 
     async loadStudentsForSelect() {
-        if (!this.api.isLiveMode()) return;
+        if (!this.api.isLiveMode() || !this.dbAvailable) return;
         try {
             const res = await this.api.getStudents();
             if (res.success) {
                 const selects = ['regStudent', 'attCheckedBy'];
-                const options = res.data.map(s => `<option value="${s.student_id}">${this.escapeHtml(s.first_name + ' ' + s.last_name)}</option>`).join('');
-                selects.forEach(id => {
+                const options = res.data.map((s) => `<option value="${s.student_id}">${this.escapeHtml(this.formatFullName(s.first_name, s.last_name))}</option>`).join('');
+                selects.forEach((id) => {
                     const select = document.getElementById(id);
-                    if (select) select.innerHTML = '<option value="">Select Student</option>' + options;
+                    if (select) {
+                        const placeholder = id === 'attCheckedBy' ? 'Select Coordinator' : 'Select Student';
+                        select.innerHTML = `<option value="">${placeholder}</option>` + options;
+                    }
                 });
             }
         } catch (err) {
             console.error('Failed to load students for select:', err);
+            this.showToast('error', `Failed to load students list: ${err.message}`);
         }
     }
 
     async loadTicketsForSelect() {
-        if (!this.api.isLiveMode()) return;
+        if (!this.api.isLiveMode() || !this.dbAvailable) return;
         try {
             const res = await this.api.getTickets();
             if (res.success) {
                 const select = document.getElementById('regTicket');
-                const options = res.data.map(t => `<option value="${t.ticket_id}">${this.escapeHtml(t.name)} - ${this.escapeHtml(t.event_title || 'Event')} (${this.formatCurrency(t.price)})</option>`).join('');
+                const options = res.data.map((t) => `<option value="${t.ticket_id}">${this.escapeHtml(t.name)} - ${this.escapeHtml(t.event_title || 'Event')} (${this.formatCurrency(t.price)}, ${t.quantity_available} left)</option>`).join('');
                 if (select) select.innerHTML = '<option value="">Select Ticket</option>' + options;
             }
         } catch (err) {
             console.error('Failed to load tickets:', err);
+            this.showToast('error', `Failed to load tickets list: ${err.message}`);
         }
     }
 
-    async loadRegistrationsForSelect() {
-        if (!this.api.isLiveMode()) return;
+    async loadRegistrationsForAttendanceSelect(includeRegistrationId = null) {
+        if (!this.api.isLiveMode() || !this.dbAvailable) return;
         try {
             const res = await this.api.getRegistrations();
             if (res.success) {
+                const attendedRegIds = new Set((this.data.attendance || []).map((a) => String(a.registration_id)));
+                const eligible = res.data.filter((r) => {
+                    if (includeRegistrationId && String(r.registration_id) === String(includeRegistrationId)) {
+                        return true;
+                    }
+                    return r.status === 'confirmed' && !attendedRegIds.has(String(r.registration_id));
+                });
                 const select = document.getElementById('attRegistration');
-                const options = res.data.map(r => `<option value="${r.registration_id}">${this.escapeHtml(r.student_first_name + ' ' + r.student_last_name)} - ${this.escapeHtml(r.event_title || 'Event')}</option>`).join('');
+                const options = eligible.map((r) => {
+                    const name = this.formatFullName(r.student_first_name, r.student_last_name);
+                    const ticket = r.ticket_name ? ` - ${r.ticket_name}` : '';
+                    return `<option value="${r.registration_id}">#${r.registration_id} - ${this.escapeHtml(name)} - ${this.escapeHtml(r.event_title || 'Event')}${this.escapeHtml(ticket)}</option>`;
+                }).join('');
                 if (select) select.innerHTML = '<option value="">Select Registration</option>' + options;
             }
         } catch (err) {
-            console.error('Failed to load registrations for select:', err);
+            console.error('Failed to load registrations for attendance:', err);
+            this.showToast('error', `Failed to load registrations list: ${err.message}`);
+        }
+    }
+
+    async loadRegistrationsForPaymentSelect(includeRegistrationId = null) {
+        if (!this.api.isLiveMode() || !this.dbAvailable) return;
+        try {
+            const res = await this.api.getRegistrations();
+            if (res.success) {
+                const paidRegIds = new Set((this.data.payments || []).map((p) => String(p.registration_id)));
+                const eligible = res.data.filter((r) => {
+                    if (includeRegistrationId && String(r.registration_id) === String(includeRegistrationId)) {
+                        return true;
+                    }
+                    return !paidRegIds.has(String(r.registration_id));
+                });
+                const select = document.getElementById('payRegistration');
+                const options = eligible.map((r) => {
+                    const name = this.formatFullName(r.student_first_name, r.student_last_name);
+                    return `<option value="${r.registration_id}">#${r.registration_id} - ${this.escapeHtml(name)} - ${this.escapeHtml(r.event_title || 'Event')}</option>`;
+                }).join('');
+                if (select) select.innerHTML = '<option value="">Select Registration</option>' + options;
+            }
+        } catch (err) {
+            console.error('Failed to load registrations for payment:', err);
+            this.showToast('error', `Failed to load registrations list: ${err.message}`);
         }
     }
 
     // Modals
-    openEventModal(id = null) {
+    async openEventModal(id = null) {
         this.modals.event = { mode: id ? 'edit' : 'add', id };
         const form = document.getElementById('eventForm');
         form.reset();
@@ -907,13 +1403,14 @@ class App {
         document.getElementById('eventModalTitle').textContent = id ? 'Edit Event' : 'Add Event';
 
         if (id) {
-            this.loadEventForEdit(id);
+            const loaded = await this.loadEventForEdit(id);
+            if (!loaded) return;
         }
         this.openModal('eventModal');
     }
 
     async loadEventForEdit(id) {
-        if (!this.api.isLiveMode()) return;
+        if (!this.api.isLiveMode() || !this.dbAvailable) return false;
         try {
             const res = await this.api.getEvent(id);
             if (res.success) {
@@ -926,13 +1423,97 @@ class App {
                 document.getElementById('eventStatus').value = e.status;
                 document.getElementById('eventOrganizer').value = e.organizer_id;
                 document.getElementById('eventVenue').value = e.venue_id;
+                return true;
             }
         } catch (err) {
             console.error('Failed to load event for edit:', err);
+            this.showToast('error', `Failed to load event: ${err.message}`);
         }
+        return false;
     }
 
-    openStudentModal(id = null) {
+    async openTicketModal(id = null) {
+        this.modals.ticket = { mode: id ? 'edit' : 'add', id };
+        const form = document.getElementById('ticketForm');
+        form.reset();
+        document.getElementById('ticketId').value = '';
+        document.getElementById('ticketModalTitle').textContent = id ? 'Edit Ticket' : 'Add Ticket';
+
+        if (id) {
+            try {
+                const res = await this.api.getTicket(id);
+                if (res.success) {
+                    const t = res.data;
+                    document.getElementById('ticketId').value = t.ticket_id;
+                    document.getElementById('ticketEvent').value = t.event_id;
+                    document.getElementById('ticketName').value = t.name;
+                    document.getElementById('ticketPrice').value = t.price;
+                    document.getElementById('ticketQuantity').value = t.quantity_available;
+                    document.getElementById('ticketSaleStart').value = this.formatDateTimeForInput(t.sale_start);
+                    document.getElementById('ticketSaleEnd').value = this.formatDateTimeForInput(t.sale_end);
+                }
+            } catch (err) {
+                this.showToast('error', `Failed to load ticket: ${err.message}`);
+                return;
+            }
+        }
+        this.openModal('ticketModal');
+    }
+
+    async openVenueModal(id = null) {
+        this.modals.venue = { mode: id ? 'edit' : 'add', id };
+        const form = document.getElementById('venueForm');
+        form.reset();
+        document.getElementById('venueId').value = '';
+        document.getElementById('venueModalTitle').textContent = id ? 'Edit Venue' : 'Add Venue';
+
+        if (id) {
+            try {
+                const res = await this.api.getVenue(id);
+                if (res.success) {
+                    const v = res.data;
+                    document.getElementById('venueId').value = v.venue_id;
+                    document.getElementById('venueName').value = v.name;
+                    document.getElementById('venueCapacity').value = v.capacity;
+                    document.getElementById('venueAddress').value = v.address || '';
+                    document.getElementById('venueCity').value = v.city || '';
+                    document.getElementById('venueState').value = v.state || '';
+                    document.getElementById('venueCountry').value = v.country || '';
+                    document.getElementById('venuePostalCode').value = v.postal_code || '';
+                }
+            } catch (err) {
+                this.showToast('error', `Failed to load venue: ${err.message}`);
+                return;
+            }
+        }
+        this.openModal('venueModal');
+    }
+
+    async openDepartmentModal(id = null) {
+        this.modals.department = { mode: id ? 'edit' : 'add', id };
+        const form = document.getElementById('departmentForm');
+        form.reset();
+        document.getElementById('departmentId').value = '';
+        document.getElementById('departmentModalTitle').textContent = id ? 'Edit Department' : 'Add Department';
+
+        if (id) {
+            try {
+                const res = await this.api.getDepartment(id);
+                if (res.success) {
+                    const d = res.data;
+                    document.getElementById('departmentId').value = d.department_id;
+                    document.getElementById('departmentName').value = d.department_name;
+                    document.getElementById('departmentCode').value = d.department_code;
+                }
+            } catch (err) {
+                this.showToast('error', `Failed to load department: ${err.message}`);
+                return;
+            }
+        }
+        this.openModal('departmentModal');
+    }
+
+    async openStudentModal(id = null) {
         this.modals.student = { mode: id ? 'edit' : 'add', id };
         const form = document.getElementById('studentForm');
         form.reset();
@@ -940,13 +1521,14 @@ class App {
         document.getElementById('studentModalTitle').textContent = id ? 'Edit Student' : 'Add Student';
 
         if (id) {
-            this.loadStudentForEdit(id);
+            const loaded = await this.loadStudentForEdit(id);
+            if (!loaded) return;
         }
         this.openModal('studentModal');
     }
 
     async loadStudentForEdit(id) {
-        if (!this.api.isLiveMode()) return;
+        if (!this.api.isLiveMode() || !this.dbAvailable) return false;
         try {
             const res = await this.api.getStudent(id);
             if (res.success) {
@@ -958,184 +1540,417 @@ class App {
                 document.getElementById('studentPhone').value = s.phone || '';
                 document.getElementById('studentDepartment').value = s.department_id;
                 document.getElementById('studentYear').value = s.year_of_study;
+                return true;
             }
         } catch (err) {
             console.error('Failed to load student for edit:', err);
+            this.showToast('error', `Failed to load student: ${err.message}`);
         }
+        return false;
     }
 
-    openRegistrationModal() {
-        this.modals.registration = { mode: 'add' };
+    async openRegistrationModal(id = null) {
+        this.modals.registration = { mode: id ? 'edit' : 'add', id };
         const form = document.getElementById('registrationForm');
         form.reset();
-        document.getElementById('regTime').value = this.formatDateTimeForInput(new Date().toISOString());
+        document.getElementById('registrationId').value = '';
+        const studentSel = document.getElementById('regStudent');
+        const ticketSel = document.getElementById('regTicket');
+        studentSel.disabled = Boolean(id);
+        ticketSel.disabled = Boolean(id);
+        document.getElementById('registrationModalTitle').textContent = id ? 'Edit Registration' : 'New Registration';
+
+        if (id) {
+            try {
+                const res = await this.api.getRegistration(id);
+                if (res.success) {
+                    const r = res.data;
+                    document.getElementById('registrationId').value = r.registration_id;
+                    studentSel.value = r.student_id;
+                    ticketSel.value = r.ticket_id;
+                    document.getElementById('regTime').value = this.formatDateTimeForInput(r.registration_time);
+                    document.getElementById('regStatus').value = r.status;
+                }
+            } catch (err) {
+                this.showToast('error', `Failed to load registration: ${err.message}`);
+                return;
+            }
+        } else {
+            document.getElementById('regTime').value = this.formatDateTimeForInput(new Date());
+        }
         this.openModal('registrationModal');
     }
 
-    openAttendanceModal() {
-        this.modals.attendance = { mode: 'add' };
+    async openAttendanceModal(id = null) {
+        this.modals.attendance = { mode: id ? 'edit' : 'add', id };
         const form = document.getElementById('attendanceForm');
         form.reset();
-        document.getElementById('attCheckinTime').value = this.formatDateTimeForInput(new Date().toISOString());
+        document.getElementById('attendanceId').value = '';
+        const regSel = document.getElementById('attRegistration');
+        regSel.disabled = Boolean(id);
+        document.getElementById('attendanceModalTitle').textContent = id ? 'Edit Attendance' : 'Mark Attendance';
+
+        if (id) {
+            const record = (this.data.attendance || []).find((a) => String(a.attendance_id) === String(id));
+            if (!record) {
+                this.showToast('error', 'Attendance record not found');
+                return;
+            }
+            await this.loadRegistrationsForAttendanceSelect(record.registration_id);
+            document.getElementById('attendanceId').value = record.attendance_id;
+            regSel.value = record.registration_id;
+            document.getElementById('attCheckinTime').value = this.formatDateTimeForInput(record.checkin_time);
+            document.getElementById('attCheckedBy').value = record.checked_by || '';
+        } else {
+            await this.loadRegistrationsForAttendanceSelect();
+            document.getElementById('attCheckinTime').value = this.formatDateTimeForInput(new Date());
+        }
         this.openModal('attendanceModal');
+    }
+
+    async openPaymentModal(id = null) {
+        this.modals.payment = { mode: id ? 'edit' : 'add', id };
+        const form = document.getElementById('paymentForm');
+        form.reset();
+        document.getElementById('paymentId').value = '';
+        const regSel = document.getElementById('payRegistration');
+        regSel.disabled = Boolean(id);
+        document.getElementById('paymentModalTitle').textContent = id ? 'Edit Payment' : 'Record Payment';
+
+        if (id) {
+            try {
+                const res = await this.api.getPayment(id);
+                if (res.success) {
+                    const p = res.data;
+                    await this.loadRegistrationsForPaymentSelect(p.registration_id);
+                    document.getElementById('paymentId').value = p.payment_id;
+                    regSel.value = p.registration_id;
+                    document.getElementById('payAmount').value = p.amount;
+                    document.getElementById('payMethod').value = p.payment_method || 'card';
+                    document.getElementById('payTime').value = this.formatDateTimeForInput(p.payment_time);
+                    document.getElementById('payStatus').value = p.status || 'completed';
+                    document.getElementById('payTxRef').value = p.transaction_reference || '';
+                }
+            } catch (err) {
+                this.showToast('error', `Failed to load payment: ${err.message}`);
+                return;
+            }
+        } else {
+            await this.loadRegistrationsForPaymentSelect();
+            document.getElementById('payTime').value = this.formatDateTimeForInput(new Date());
+        }
+        this.openModal('paymentModal');
     }
 
     openModal(modalId) {
         const modal = document.getElementById(modalId);
         const overlay = document.getElementById('modalOverlay');
         if (modal && overlay) {
+            this.lastFocusedElement = document.activeElement;
             modal.classList.remove('hidden');
             overlay.classList.remove('hidden');
             document.body.style.overflow = 'hidden';
-            // Focus first input
             setTimeout(() => {
-                const firstInput = modal.querySelector('input, select, textarea');
-                if (firstInput) firstInput.focus();
-            }, 100);
+                const firstFocusable = modal.querySelector('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(.modal-close)');
+                if (firstFocusable) firstFocusable.focus();
+            }, 80);
         }
     }
 
     closeModal(modalId) {
-        const modal = document.getElementById(modalId);
-        const overlay = document.getElementById('modalOverlay');
-        if (modal) modal.classList.add('hidden');
-        if (overlay) overlay.classList.add('hidden');
+        document.getElementById(modalId)?.classList.add('hidden');
+        document.getElementById('modalOverlay')?.classList.add('hidden');
         document.body.style.overflow = '';
+        if (modalId === 'confirmModal') {
+            this.modals.confirm.callback = null;
+        }
+        if (this.lastFocusedElement && typeof this.lastFocusedElement.focus === 'function') {
+            this.lastFocusedElement.focus();
+            this.lastFocusedElement = null;
+        }
     }
 
     closeAllModals() {
-        document.querySelectorAll('.modal').forEach(m => m.classList.add('hidden'));
-        const overlay = document.getElementById('modalOverlay');
-        if (overlay) overlay.classList.add('hidden');
+        document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden'));
+        document.getElementById('modalOverlay')?.classList.add('hidden');
         document.body.style.overflow = '';
+        this.modals.confirm.callback = null;
+        if (this.lastFocusedElement && typeof this.lastFocusedElement.focus === 'function') {
+            this.lastFocusedElement.focus();
+            this.lastFocusedElement = null;
+        }
+    }
+
+    trapModalFocus(e) {
+        const openModal = document.querySelector('.modal:not(.hidden)');
+        if (!openModal) return;
+        const focusable = Array.from(openModal.querySelectorAll(
+            'button:not(:disabled), input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        ));
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    }
+
+    async withSubmitLock(form, task) {
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.showToast('warning', 'Database is unavailable. Connect to MySQL to save changes.');
+            return;
+        }
+        const submitBtn = form?.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+            await task();
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
     }
 
     // Form Handlers
-    async handleEventSubmit(data) {
-        if (!this.api.isLiveMode()) {
-            this.showToast('warning', 'Live API mode is disabled. Enable it in config to save data.');
+    async handleEventSubmit(data, form) {
+        const start = this.formatDateTimeForApi(data.start_time);
+        const end = this.formatDateTimeForApi(data.end_time);
+        if (start && end && end <= start) {
+            this.showToast('error', 'End time must be later than start time');
             return;
         }
 
-        try {
-            const { eventId, ...eventData } = data;
-            eventData.start_time = this.formatDateTimeForApi(eventData.start_time);
-            eventData.end_time = this.formatDateTimeForApi(eventData.end_time);
-            eventData.organizer_id = parseInt(eventData.organizer_id);
-            eventData.venue_id = parseInt(eventData.venue_id);
+        await this.withSubmitLock(form, async () => {
+            try {
+                const { event_id, ...eventData } = data;
+                eventData.start_time = start;
+                eventData.end_time = end;
+                eventData.organizer_id = parseInt(eventData.organizer_id, 10);
+                eventData.venue_id = parseInt(eventData.venue_id, 10);
 
-            let res;
-            if (this.modals.event.mode === 'edit' && this.modals.event.id) {
-                res = await this.api.updateEvent(this.modals.event.id, eventData);
-            } else {
-                res = await this.api.createEvent(eventData);
-            }
+                const isEdit = this.modals.event.mode === 'edit' && this.modals.event.id;
+                const res = isEdit
+                    ? await this.api.updateEvent(this.modals.event.id, eventData)
+                    : await this.api.createEvent(eventData);
 
-            if (res.success) {
-                this.showToast('success', `Event ${this.modals.event.mode === 'edit' ? 'updated' : 'created'} successfully`);
-                this.closeModal('eventModal');
-                this.loadEventsTable();
-            } else {
-                throw new Error(res.error || 'Failed to save event');
+                if (res.success) {
+                    this.showToast('success', `Event ${isEdit ? 'updated' : 'created'} successfully`);
+                    this.closeModal('eventModal');
+                    await this.loadEventsData();
+                }
+            } catch (err) {
+                this.showToast('error', err.message);
             }
-        } catch (err) {
-            this.showToast('error', err.message);
-        }
+        });
     }
 
-    async handleStudentSubmit(data) {
-        if (!this.api.isLiveMode()) {
-            this.showToast('warning', 'Live API mode is disabled. Enable it in config to save data.');
+    async handleTicketSubmit(data, form) {
+        const saleStart = this.formatDateTimeForApi(data.sale_start);
+        const saleEnd = this.formatDateTimeForApi(data.sale_end);
+        if (saleStart && saleEnd && saleEnd < saleStart) {
+            this.showToast('error', 'Sale end must not be earlier than sale start');
             return;
         }
 
-        try {
-            const { studentId, ...studentData } = data;
-            studentData.department_id = parseInt(studentData.department_id);
-            studentData.year_of_study = parseInt(studentData.year_of_study);
+        await this.withSubmitLock(form, async () => {
+            try {
+                const payload = {
+                    event_id: parseInt(data.event_id, 10),
+                    name: data.name,
+                    price: parseFloat(data.price),
+                    quantity_available: parseInt(data.quantity_available, 10),
+                    sale_start: saleStart,
+                    sale_end: saleEnd
+                };
 
-            let res;
-            if (this.modals.student.mode === 'edit' && this.modals.student.id) {
-                res = await this.api.updateStudent(this.modals.student.id, studentData);
-            } else {
-                res = await this.api.createStudent(studentData);
-            }
+                const isEdit = this.modals.ticket.mode === 'edit' && this.modals.ticket.id;
+                const res = isEdit
+                    ? await this.api.updateTicket(this.modals.ticket.id, payload)
+                    : await this.api.createTicket(payload);
 
-            if (res.success) {
-                this.showToast('success', `Student ${this.modals.student.mode === 'edit' ? 'updated' : 'created'} successfully`);
-                this.closeModal('studentModal');
-                this.loadStudentsTable();
-            } else {
-                throw new Error(res.error || 'Failed to save student');
+                if (res.success) {
+                    this.showToast('success', `Ticket ${isEdit ? 'updated' : 'created'} successfully`);
+                    this.closeModal('ticketModal');
+                    await this.loadTicketsData();
+                }
+            } catch (err) {
+                this.showToast('error', err.message);
             }
-        } catch (err) {
-            this.showToast('error', err.message);
-        }
+        });
     }
 
-    async handleRegistrationSubmit(data) {
-        if (!this.api.isLiveMode()) {
-            this.showToast('warning', 'Live API mode is disabled. Enable it in config to save data.');
-            return;
-        }
+    async handleVenueSubmit(data, form) {
+        await this.withSubmitLock(form, async () => {
+            try {
+                const { venue_id, ...venueData } = data;
+                venueData.capacity = parseInt(venueData.capacity, 10);
 
-        try {
-            const regData = {
-                student_id: parseInt(data.student_id),
-                ticket_id: parseInt(data.ticket_id),
-                registration_time: this.formatDateTimeForApi(data.registration_time),
-                status: data.status || 'confirmed'
-            };
+                const isEdit = this.modals.venue.mode === 'edit' && this.modals.venue.id;
+                const res = isEdit
+                    ? await this.api.updateVenue(this.modals.venue.id, venueData)
+                    : await this.api.createVenue(venueData);
 
-            const res = await this.api.createRegistration(regData);
-            if (res.success) {
-                this.showToast('success', 'Registration created successfully');
-                this.closeModal('registrationModal');
-                this.loadRegistrationsTable();
-            } else {
-                throw new Error(res.error || 'Failed to create registration');
+                if (res.success) {
+                    this.showToast('success', `Venue ${isEdit ? 'updated' : 'created'} successfully`);
+                    this.closeModal('venueModal');
+                    await this.loadVenuesData();
+                }
+            } catch (err) {
+                this.showToast('error', err.message);
             }
-        } catch (err) {
-            this.showToast('error', err.message);
-        }
+        });
     }
 
-    async handleAttendanceSubmit(data) {
-        if (!this.api.isLiveMode()) {
-            this.showToast('warning', 'Live API mode is disabled. Enable it in config to save data.');
-            return;
-        }
+    async handleDepartmentSubmit(data, form) {
+        await this.withSubmitLock(form, async () => {
+            try {
+                const { department_id, ...deptData } = data;
+                const isEdit = this.modals.department.mode === 'edit' && this.modals.department.id;
+                const res = isEdit
+                    ? await this.api.updateDepartment(this.modals.department.id, deptData)
+                    : await this.api.createDepartment(deptData);
 
-        try {
-            const attData = {
-                registration_id: parseInt(data.registration_id),
-                checkin_time: this.formatDateTimeForApi(data.checkin_time),
-                checked_by: data.checked_by ? parseInt(data.checked_by) : null
-            };
-
-            const res = await this.api.createAttendance(attData);
-            if (res.success) {
-                this.showToast('success', 'Attendance recorded successfully');
-                this.closeModal('attendanceModal');
-                this.loadAttendanceTable();
-            } else {
-                throw new Error(res.error || 'Failed to record attendance');
+                if (res.success) {
+                    this.showToast('success', `Department ${isEdit ? 'updated' : 'created'} successfully`);
+                    this.closeModal('departmentModal');
+                    await this.loadDepartmentsData();
+                }
+            } catch (err) {
+                this.showToast('error', err.message);
             }
-        } catch (err) {
-            this.showToast('error', err.message);
-        }
+        });
+    }
+
+    async handleStudentSubmit(data, form) {
+        await this.withSubmitLock(form, async () => {
+            try {
+                const { student_id, ...studentData } = data;
+                studentData.department_id = parseInt(studentData.department_id, 10);
+                studentData.year_of_study = parseInt(studentData.year_of_study, 10);
+
+                const isEdit = this.modals.student.mode === 'edit' && this.modals.student.id;
+                const res = isEdit
+                    ? await this.api.updateStudent(this.modals.student.id, studentData)
+                    : await this.api.createStudent(studentData);
+
+                if (res.success) {
+                    this.showToast('success', `Student ${isEdit ? 'updated' : 'created'} successfully`);
+                    this.closeModal('studentModal');
+                    await this.loadStudentsData();
+                }
+            } catch (err) {
+                this.showToast('error', err.message);
+            }
+        });
+    }
+
+    async handleRegistrationSubmit(data, form) {
+        await this.withSubmitLock(form, async () => {
+            try {
+                const isEdit = this.modals.registration.mode === 'edit' && this.modals.registration.id;
+                const payload = isEdit
+                    ? {
+                        registration_time: this.formatDateTimeForApi(data.registration_time),
+                        status: data.status || 'confirmed'
+                    }
+                    : {
+                        student_id: parseInt(data.student_id, 10),
+                        ticket_id: parseInt(data.ticket_id, 10),
+                        registration_time: this.formatDateTimeForApi(data.registration_time),
+                        status: data.status || 'confirmed'
+                    };
+
+                const res = isEdit
+                    ? await this.api.updateRegistration(this.modals.registration.id, payload)
+                    : await this.api.createRegistration(payload);
+
+                if (res.success) {
+                    this.showToast('success', `Registration ${isEdit ? 'updated' : 'created'} successfully`);
+                    this.closeModal('registrationModal');
+                    await this.loadRegistrationsData();
+                    await this.loadTicketsForSelect();
+                }
+            } catch (err) {
+                this.showToast('error', err.message);
+            }
+        });
+    }
+
+    async handleAttendanceSubmit(data, form) {
+        await this.withSubmitLock(form, async () => {
+            try {
+                const isEdit = this.modals.attendance.mode === 'edit' && this.modals.attendance.id;
+                const payload = isEdit
+                    ? {
+                        checkin_time: this.formatDateTimeForApi(data.checkin_time),
+                        checked_by: data.checked_by ? parseInt(data.checked_by, 10) : null
+                    }
+                    : {
+                        registration_id: parseInt(data.registration_id, 10),
+                        checkin_time: this.formatDateTimeForApi(data.checkin_time),
+                        checked_by: data.checked_by ? parseInt(data.checked_by, 10) : null
+                    };
+
+                const res = isEdit
+                    ? await this.api.updateAttendance(this.modals.attendance.id, payload)
+                    : await this.api.createAttendance(payload);
+
+                if (res.success) {
+                    this.showToast('success', `Attendance ${isEdit ? 'updated' : 'recorded'} successfully`);
+                    this.closeModal('attendanceModal');
+                    await this.loadAttendanceData();
+                }
+            } catch (err) {
+                this.showToast('error', err.message);
+            }
+        });
+    }
+
+    async handlePaymentSubmit(data, form) {
+        await this.withSubmitLock(form, async () => {
+            try {
+                const isEdit = this.modals.payment.mode === 'edit' && this.modals.payment.id;
+                const payload = {
+                    amount: parseFloat(data.amount),
+                    payment_method: data.payment_method,
+                    payment_time: this.formatDateTimeForApi(data.payment_time),
+                    status: data.status || 'completed',
+                    transaction_reference: data.transaction_reference || null
+                };
+                if (!isEdit) {
+                    payload.registration_id = parseInt(data.registration_id, 10);
+                }
+
+                const res = isEdit
+                    ? await this.api.updatePayment(this.modals.payment.id, payload)
+                    : await this.api.createPayment(payload);
+
+                if (res.success) {
+                    this.showToast('success', `Payment ${isEdit ? 'updated' : 'recorded'} successfully`);
+                    this.closeModal('paymentModal');
+                    await this.loadPaymentsData();
+                }
+            } catch (err) {
+                this.showToast('error', err.message);
+            }
+        });
     }
 
     confirmDelete(type, id) {
         const messages = {
             event: 'Are you sure you want to delete this event? This cannot be undone.',
+            ticket: 'Are you sure you want to delete this ticket category?',
+            venue: 'Are you sure you want to delete this venue?',
+            department: 'Are you sure you want to delete this department?',
             student: 'Are you sure you want to delete this student? This cannot be undone if they have registrations.',
             registration: 'Are you sure you want to delete this registration?',
-            attendance: 'Are you sure you want to delete this attendance record?'
+            attendance: 'Are you sure you want to delete this attendance record?',
+            payment: 'Are you sure you want to delete this payment record?'
         };
 
         this.modals.confirm = {
-            action: type,
             callback: () => this.performDelete(type, id)
         };
 
@@ -1144,8 +1959,8 @@ class App {
     }
 
     async performDelete(type, id) {
-        if (!this.api.isLiveMode()) {
-            this.showToast('warning', 'Live API mode is disabled. Enable it in config to delete data.');
+        if (!this.api.isLiveMode() || !this.dbAvailable) {
+            this.showToast('warning', 'Database is unavailable. Connect to MySQL to delete data.');
             return;
         }
 
@@ -1153,28 +1968,48 @@ class App {
             let res;
             switch (type) {
                 case 'event': res = await this.api.deleteEvent(id); break;
+                case 'ticket': res = await this.api.deleteTicket(id); break;
+                case 'venue': res = await this.api.deleteVenue(id); break;
+                case 'department': res = await this.api.deleteDepartment(id); break;
                 case 'student': res = await this.api.deleteStudent(id); break;
                 case 'registration': res = await this.api.deleteRegistration(id); break;
                 case 'attendance': res = await this.api.deleteAttendance(id); break;
+                case 'payment': res = await this.api.deletePayment(id); break;
             }
 
             if (res && res.success) {
                 this.showToast('success', `${type.charAt(0).toUpperCase() + type.slice(1)} deleted successfully`);
                 switch (type) {
-                    case 'event': this.loadEventsTable(); break;
-                    case 'student': this.loadStudentsTable(); break;
-                    case 'registration': this.loadRegistrationsTable(); break;
-                    case 'attendance': this.loadAttendanceTable(); break;
+                    case 'event': await this.loadEventsData(); break;
+                    case 'ticket': await this.loadTicketsData(); break;
+                    case 'venue': await this.loadVenuesData(); break;
+                    case 'department': await this.loadDepartmentsData(); break;
+                    case 'student': await this.loadStudentsData(); break;
+                    case 'registration': await this.loadRegistrationsData(); break;
+                    case 'attendance': await this.loadAttendanceData(); break;
+                    case 'payment': await this.loadPaymentsData(); break;
                 }
-            } else {
-                throw new Error(res?.error || `Failed to delete ${type}`);
             }
         } catch (err) {
             this.showToast('error', err.message);
         }
     }
 
-    // Pagination
+    // Pagination Helpers
+    paginateList(key, items) {
+        const pagination = this.pagination[key];
+        const total = items.length;
+        pagination.total = total;
+        const totalPages = Math.max(1, Math.ceil(total / pagination.limit));
+        const safePage = Math.min(Math.max(1, pagination.page), totalPages);
+        const start = (safePage - 1) * pagination.limit;
+        return {
+            page: safePage,
+            total,
+            paginated: items.slice(start, start + pagination.limit)
+        };
+    }
+
     renderPagination(containerId, total) {
         const container = document.getElementById(containerId);
         if (!container) return;
@@ -1189,11 +2024,8 @@ class App {
             return;
         }
 
-        let html = '';
-        // Previous
-        html += `<button class="pagination-btn" ${pagination.page === 1 ? 'disabled' : ''} data-page="${pagination.page - 1}">‹</button>`;
+        let html = `<button type="button" class="pagination-btn" ${pagination.page === 1 ? 'disabled' : ''} data-page="${pagination.page - 1}" aria-label="Previous page">‹</button>`;
 
-        // Page numbers
         const maxVisible = 5;
         let start = Math.max(1, pagination.page - Math.floor(maxVisible / 2));
         let end = Math.min(totalPages, start + maxVisible - 1);
@@ -1203,34 +2035,37 @@ class App {
         }
 
         if (start > 1) {
-            html += `<button class="pagination-btn" data-page="1">1</button>`;
-            if (start > 2) html += `<span class="pagination-ellipsis">…</span>`;
+            html += '<button type="button" class="pagination-btn" data-page="1">1</button>';
+            if (start > 2) html += '<span class="pagination-ellipsis">…</span>';
         }
 
         for (let i = start; i <= end; i++) {
-            html += `<button class="pagination-btn ${i === pagination.page ? 'active' : ''}" data-page="${i}">${i}</button>`;
+            html += `<button type="button" class="pagination-btn ${i === pagination.page ? 'active' : ''}" data-page="${i}">${i}</button>`;
         }
 
         if (end < totalPages) {
-            if (end < totalPages - 1) html += `<span class="pagination-ellipsis">…</span>`;
-            html += `<button class="pagination-btn" data-page="${totalPages}">${totalPages}</button>`;
+            if (end < totalPages - 1) html += '<span class="pagination-ellipsis">…</span>';
+            html += `<button type="button" class="pagination-btn" data-page="${totalPages}">${totalPages}</button>`;
         }
 
-        // Next
-        html += `<button class="pagination-btn" ${pagination.page === totalPages ? 'disabled' : ''} data-page="${pagination.page + 1}">›</button>`;
+        html += `<button type="button" class="pagination-btn" ${pagination.page === totalPages ? 'disabled' : ''} data-page="${pagination.page + 1}" aria-label="Next page">›</button>`;
 
         container.innerHTML = html;
 
-        container.querySelectorAll('.pagination-btn[data-page]').forEach(btn => {
+        container.querySelectorAll('.pagination-btn[data-page]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const page = parseInt(btn.dataset.page);
+                const page = parseInt(btn.dataset.page, 10);
                 if (page && page !== pagination.page) {
                     pagination.page = page;
                     switch (pageKey) {
-                        case 'events': this.loadEventsTable(); break;
-                        case 'students': this.loadStudentsTable(); break;
-                        case 'registrations': this.loadRegistrationsTable(); break;
-                        case 'attendance': this.loadAttendanceTable(); break;
+                        case 'events': this.renderFilteredEvents(); break;
+                        case 'tickets': this.renderFilteredTickets(); break;
+                        case 'venues': this.renderFilteredVenues(); break;
+                        case 'departments': this.renderFilteredDepartments(); break;
+                        case 'students': this.renderFilteredStudents(); break;
+                        case 'registrations': this.renderFilteredRegistrations(); break;
+                        case 'attendance': this.renderFilteredAttendance(); break;
+                        case 'payments': this.renderFilteredPayments(); break;
                     }
                 }
             });
@@ -1249,12 +2084,13 @@ class App {
             info: 'ℹ️'
         };
 
+        const safeType = this.sanitizeClass(type) || 'info';
         const toast = document.createElement('div');
-        toast.className = `toast ${type}`;
+        toast.className = `toast ${safeType}`;
         toast.innerHTML = `
-            <span class="toast-icon">${icons[type] || icons.info}</span>
+            <span class="toast-icon" aria-hidden="true">${icons[safeType] || icons.info}</span>
             <span class="toast-message">${this.escapeHtml(message)}</span>
-            <button class="toast-close">&times;</button>
+            <button type="button" class="toast-close" aria-label="Close notification">&times;</button>
         `;
 
         toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
@@ -1273,9 +2109,25 @@ class App {
         }
     }
 
+    formatFullName(first, last) {
+        const name = [first, last].filter((part) => part !== null && part !== undefined && String(part).trim() !== '').join(' ').trim();
+        return name || '—';
+    }
+
+    sanitizeClass(token) {
+        return String(token || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    }
+
+    renderStatusBadge(status) {
+        const safeText = this.escapeHtml(status || 'unknown');
+        const safeClass = this.sanitizeClass(status);
+        return `<span class="status-badge ${safeClass}">${safeText}</span>`;
+    }
+
     formatDateTime(isoString) {
         if (!isoString) return '—';
         const date = new Date(isoString);
+        if (Number.isNaN(date.getTime())) return '—';
         return date.toLocaleString('en-US', {
             year: 'numeric',
             month: 'short',
@@ -1285,28 +2137,42 @@ class App {
         });
     }
 
-    formatDateTimeForInput(isoString) {
-        if (!isoString) return '';
-        const date = new Date(isoString);
-        // Convert to local datetime-local format
-        const offset = date.getTimezoneOffset() * 60000;
-        const local = new Date(date.getTime() - offset);
-        return local.toISOString().slice(0, 16);
+    formatDateTimeForInput(value) {
+        if (!value) return '';
+        const date = value instanceof Date ? value : new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
     }
 
+    /**
+     * Converts an HTML datetime-local value (YYYY-MM-DDTHH:mm[:ss]) directly to
+     * MySQL DATETIME format in local wall-clock time without UTC shifting.
+     */
     formatDateTimeForApi(localString) {
         if (!localString) return null;
-        // Convert local datetime-local to ISO string
-        return new Date(localString).toISOString().slice(0, 19).replace('T', ' ');
+        const trimmed = String(localString).trim();
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(trimmed)) {
+            return `${trimmed.replace('T', ' ')}:00`;
+        }
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(trimmed)) {
+            return trimmed.replace('T', ' ');
+        }
+        const date = new Date(trimmed);
+        if (Number.isNaN(date.getTime())) return null;
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
     }
 
     formatCurrency(amount) {
         if (amount === null || amount === undefined) return '—';
+        const num = Number(amount);
+        if (!Number.isFinite(num)) return '—';
         return new Intl.NumberFormat('en-US', {
             style: 'currency',
             currency: 'USD',
             minimumFractionDigits: 2
-        }).format(amount);
+        }).format(num);
     }
 
     escapeHtml(text) {
@@ -1316,19 +2182,27 @@ class App {
         return div.innerHTML;
     }
 
-    renderEmptyTable(tbodyId, colCount) {
+    renderEmptyTable(tbodyId, colCount, customMessage = null) {
         const tbody = document.getElementById(tbodyId);
-        if (tbody) {
-            tbody.innerHTML = `<tr><td colspan="${colCount}" class="empty-state"><div class="empty-state"><div class="empty-state-icon">📭</div><h4>No data available</h4><p>Enable live API mode and configure database to load data.</p></div></td></tr>`;
-        }
-    }
-
-    getEmptyRow(colCount) {
-        return `<tr><td colspan="${colCount}" class="empty-state"><div class="empty-state"><div class="empty-state-icon">📭</div><h4>No data available</h4><p>Enable live API mode to load analytics.</p></div></td></tr>`;
+        if (!tbody) return;
+        const defaultMsg = (!this.api.isLiveMode() || !this.dbAvailable)
+            ? 'Database connection unavailable. Start MySQL to view live records.'
+            : 'No records available.';
+        const message = customMessage || defaultMsg;
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="${colCount}">
+                    <div class="empty-state">
+                        <div class="empty-state-icon" aria-hidden="true">📭</div>
+                        <h4>No data available</h4>
+                        <p>${this.escapeHtml(message)}</p>
+                    </div>
+                </td>
+            </tr>
+        `;
     }
 }
 
-// Initialize app when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
     window.app = new App();
 });

@@ -688,7 +688,7 @@ LIMIT 10;
 SELECT 
     status,
     COUNT(*) AS count,
-    ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM registrations), 2) AS percentage
+    COALESCE(ROUND(COUNT(*) * 100.0 / NULLIF((SELECT COUNT(*) FROM registrations), 0), 2), 0) AS percentage
 FROM registrations
 GROUP BY status
 ORDER BY count DESC;

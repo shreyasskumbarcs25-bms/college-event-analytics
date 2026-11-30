@@ -121,6 +121,8 @@ function assignDepartmentAndYear(student) {
 
 4. **Payments all have status "completed"**: No failed/pending payments in source.
 
+5. **Payment amounts below ticket list price**: 100 of 1,000 payments reflect an applied coupon discount (5/10/15/20 off). The source `coupons.csv` / `applied_coupons.csv` tables were not modeled as separate entities; the discounted amount is preserved directly in `payments.amount`.
+
 5. **Venue country all "United States"**: Source dataset is US-centric.
 
 5. **15 of 25 venues unused by events**: Only 10 events exist, each using one venue.

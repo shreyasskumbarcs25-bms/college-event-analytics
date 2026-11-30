@@ -1,3 +1,5 @@
+const { CONNECTION_ERROR_CODES, markDbUnavailable } = require('../config/db');
+
 function errorHandler(err, req, res, next) {
     console.error('Error:', {
         message: err.message,
@@ -8,7 +10,15 @@ function errorHandler(err, req, res, next) {
         stack: process.env.NODE_ENV === 'development' ? err.stack : undefined
     });
 
-    if (err.code === 'ER_DUP_ENTRY') {
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid JSON payload',
+            error: 'Malformed request body'
+        });
+    }
+
+    if (err.code === 'ER_DUP_ENTRY' || err.errno === 1062) {
         return res.status(409).json({
             success: false,
             message: 'Duplicate entry. A record with this value already exists.',
@@ -16,15 +26,45 @@ function errorHandler(err, req, res, next) {
         });
     }
 
-    if (err.code === 'ER_NO_REFERENCED_ROW_2' || err.code === 'ER_ROW_IS_REFERENCED_2') {
+    if (err.code === 'ER_ROW_IS_REFERENCED_2' || err.errno === 1451) {
+        return res.status(409).json({
+            success: false,
+            message: 'Cannot delete or modify record because dependent records exist.',
+            error: 'Foreign key constraint conflict'
+        });
+    }
+
+    if (err.code === 'ER_NO_REFERENCED_ROW_2' || err.errno === 1452) {
         return res.status(400).json({
             success: false,
-            message: 'Referenced record does not exist or cannot be deleted due to existing references.',
+            message: 'Referenced record does not exist.',
             error: 'Foreign key constraint violation'
         });
     }
 
-    if (err.code === 'ER_DATA_TOO_LONG') {
+    if (err.code === 'ER_CHECK_CONSTRAINT_VIOLATED' || err.errno === 3819) {
+        return res.status(400).json({
+            success: false,
+            message: 'Data violates a database constraint.',
+            error: 'Check constraint violation'
+        });
+    }
+
+    if (
+        err.code === 'ER_TRUNCATED_WRONG_VALUE' ||
+        err.code === 'ER_TRUNCATED_WRONG_VALUE_FOR_FIELD' ||
+        err.code === 'ER_WRONG_VALUE' ||
+        err.errno === 1292 ||
+        err.errno === 1366
+    ) {
+        return res.status(400).json({
+            success: false,
+            message: 'Invalid value or date format provided.',
+            error: 'Data validation error'
+        });
+    }
+
+    if (err.code === 'ER_DATA_TOO_LONG' || err.errno === 1406) {
         return res.status(400).json({
             success: false,
             message: 'Input data exceeds maximum allowed length.',
@@ -32,7 +72,7 @@ function errorHandler(err, req, res, next) {
         });
     }
 
-    if (err.code === 'ER_BAD_NULL_ERROR') {
+    if (err.code === 'ER_BAD_NULL_ERROR' || err.errno === 1048) {
         return res.status(400).json({
             success: false,
             message: 'A required field is missing.',
@@ -40,7 +80,8 @@ function errorHandler(err, req, res, next) {
         });
     }
 
-    if (err.code === 'ECONNREFUSED' || err.code === 'PROTOCOL_CONNECTION_LOST') {
+    if (CONNECTION_ERROR_CODES.has(err.code)) {
+        markDbUnavailable();
         return res.status(503).json({
             success: false,
             message: 'Database connection unavailable. Please try again later.',

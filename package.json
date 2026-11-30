@@ -5,7 +5,11 @@
   "main": "backend/server.js",
   "scripts": {
     "dev": "nodemon backend/server.js",
-    "start": "node backend/server.js"
+    "start": "node backend/server.js",
+    "test": "node --test tests",
+    "lint": "node scripts/check-syntax.js",
+    "validate:csv": "node database/scripts/validate_csv.js",
+    "prepare:csv": "node database/scripts/prepare_csv.js"
   },
   "keywords": [
     "college",
@@ -16,13 +20,13 @@
   ],
   "license": "ISC",
   "dependencies": {
-    "csv-parse": "^7.0.3",
-    "csv-stringify": "^6.9.0",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "mysql2": "^3.12.0"
   },
   "devDependencies": {
+    "csv-parse": "^7.0.3",
+    "csv-stringify": "^6.9.0",
     "nodemon": "^3.1.9"
   }
 }

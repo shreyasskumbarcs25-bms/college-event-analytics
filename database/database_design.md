@@ -277,7 +277,7 @@ Additional indexes (beyond those automatically created by primary key and unique
 | idx_attendance_checkin_time | attendance | checkin_time | Speeds up attendance time-based queries. |
 | idx_payments_status | payments | status | Speeds up payment status filtering for reports. |
 
-Note: `students.email`, `departments.department_name`, `departments.department_code`, `venues.name`, `payments.transaction_reference` and the `(student_id, ticket_id)` combination already have unique indexes via UNIQUE constraints. Registration foreign keys in `attendance.registration_id` and `payments.registration_id` are automatically indexed by their UNIQUE constraints as well.
+Note: `students.email`, `departments.department_name`, `departments.department_code`, `venues.name`, `tickets(event_id, name)`, `payments.transaction_reference`, `attendance.registration_id`, and `payments.registration_id` already have unique indexes via UNIQUE constraints. (As noted above, `(student_id, ticket_id)` on `registrations` intentionally does not have a unique constraint.)
 
 ---
 

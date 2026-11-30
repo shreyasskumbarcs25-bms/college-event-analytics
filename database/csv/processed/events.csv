@@ -1,6 +1,6 @@
 event_id,title,description,start_time,end_time,status,organizer_id,venue_id
 1,Platform Engineering Day,Keynotes and networking,2024-05-22 11:44:21,2024-05-22 18:58:37,completed,27,12
-2,Platform Engineering Day,"One day, one track",2025-12-27 07:33:26,2025-12-27 12:08:39,completed,26,24
+2,Platform Engineering Day 2025,"One day, one track",2025-12-27 07:33:26,2025-12-27 12:08:39,completed,26,24
 3,UX Research Summit,Keynotes and networking,2025-08-16 09:30:14,2025-08-16 18:10:29,completed,29,20
 4,Frontend Forum,Hands-on workshops,2022-12-18 15:25:40,2022-12-18 23:56:00,completed,68,7
 5,Women in Tech Forum,Hands-on workshops,2022-07-01 09:33:04,2022-07-01 14:33:38,completed,53,9

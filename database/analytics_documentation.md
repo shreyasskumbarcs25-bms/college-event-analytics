@@ -15,10 +15,10 @@ This document explains the analytical SQL queries, views, and their implementati
 5. [Subqueries](#subqueries)
 6. [Advanced Analytical Queries](#advanced-analytical-queries)
 7. [SQL Views](#sql-views)
-7. [Backend Analytics Integration](#backend-analytics-integration)
-8. [Frontend Analytics Integration](#frontend-analytics-integration)
-9. [Index Review](#index-review)
-10. [DBMS Concepts Demonstrated](#dbms-concepts-demonstrated)
+8. [Backend Analytics Integration](#backend-analytics-integration)
+9. [Frontend Analytics Integration](#frontend-analytics-integration)
+10. [Index Review](#index-review)
+11. [DBMS Concepts Demonstrated](#dbms-concepts-demonstrated)
 
 ---
 
@@ -668,7 +668,7 @@ The controller already implements six endpoints with correct SQL:
 
 **Potential Improvement**: The `getRevenue` query uses `p.status = 'completed'` in the LEFT JOIN condition. This is correct but could be moved to a WHERE clause for clarity. However, placing it in the JOIN condition correctly preserves events with no payments while filtering payment rows.
 
-**No Changes Required**: The existing implementation correctly matches the schema and requirements.
+**Implementation Note**: The analytics controller now queries the reusable views in `database/views.sql` (`vw_department_participation`, `vw_event_popularity`, `vw_event_participation`, `vw_event_revenue`, `vw_payment_summary`) instead of duplicating the JOIN logic inline.
 
 ---
 
@@ -690,7 +690,7 @@ const [participation, popularity, attendance, revenue, payments] = await Promise
 
 ### Offline Mode Handling
 
-When `AppConfig.liveApiEnabled = false` (default):
+When `AppConfig.liveApiEnabled = true` (the default) but the database is unavailable, or when live mode is explicitly disabled:
 
 1. Dashboard shows placeholder values (—)
 2. Tables display "No data available" empty states
@@ -744,9 +744,9 @@ When `AppConfig.liveApiEnabled = false` (default):
 
 ### Redundant Indexes
 
-The six foreign key indexes (idx_students_department_id, idx_events_venue_id, idx_events_organizer_id, idx_tickets_event_id, idx_registrations_student_id, idx_registrations_ticket_id) are **automatically created by InnoDB** when foreign keys are defined. Explicit CREATE INDEX statements for these columns are redundant.
+The six foreign key indexes (`idx_students_department_id`, `idx_events_venue_id`, `idx_events_organizer_id`, `idx_tickets_event_id`, `idx_registrations_student_id`, `idx_registrations_ticket_id`) are **automatically created by InnoDB** when foreign keys are defined.
 
-**Recommendation**: Remove the six redundant FK index statements from schema.sql, or keep them with `IF NOT EXISTS` for idempotency (already done in Phase 4 correction).
+**Resolution**: The redundant explicit `CREATE INDEX` statements have been removed from `schema.sql`, and the remaining analytical indexes are defined inline inside `CREATE TABLE IF NOT EXISTS` for idempotent schema setup.
 
 ### Missing Indexes for Analytics
 
@@ -852,7 +852,7 @@ This project demonstrates the following core DBMS concepts as required by the pr
 
 2. **Division by zero in attendance percentage**: Fixed with `NULLIF(COUNT(...), 0)` and CASE expressions.
 
-3. **Redundant FK indexes**: Identified six indexes that InnoDB creates automatically. Kept with `IF NOT EXISTS` for idempotency.
+3. **Redundant FK indexes**: Removed the six explicit FK indexes that InnoDB creates automatically; only analytical indexes remain inline in `CREATE TABLE IF NOT EXISTS`.
 
 4. **Payment status semantics**: All 1000 payments have status 'completed'. Queries filter by this value.
 
@@ -876,7 +876,7 @@ This project demonstrates the following core DBMS concepts as required by the pr
 
 | File | Description |
 |------|-------------|
-| `database/queries.sql` | 40+ analytical queries organized in 4 sections |
+| `database/queries.sql` | 32 analytical queries organized in 4 sections |
 | `database/views.sql` | 7 analytical views (4 required + 3 additional) |
 | `database/analytics_documentation.md` | This documentation file |
 

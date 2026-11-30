@@ -34,12 +34,6 @@
     --transition: all 0.2s ease;
 }
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
 body {
     font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
     background-color: #f4f6f9;
@@ -62,6 +56,11 @@ button {
     cursor: pointer;
     border: none;
     background: none;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 input, select, textarea {
@@ -128,7 +127,7 @@ input, select, textarea {
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.875rem 1rem;
+    padding: 0.75rem 1rem;
     color: rgba(255, 255, 255, 0.8);
     border-radius: var(--border-radius);
     transition: var(--transition);
@@ -290,7 +289,8 @@ input, select, textarea {
     animation: fadeIn 0.2s ease;
 }
 
-.page.hidden {
+.page.hidden,
+.offline-notice.hidden {
     display: none;
 }
 
@@ -299,26 +299,19 @@ input, select, textarea {
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Page Header */
+/* Page Toolbar / Actions */
 .page-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
     flex-wrap: wrap;
 }
 
-.page-header h2 {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: var(--gray-900);
-    margin-bottom: 0.25rem;
-}
-
-.page-header p {
-    color: var(--gray-500);
-    font-size: 0.875rem;
+.page-header .filters-bar {
+    margin-bottom: 0;
+    flex: 1;
 }
 
 /* Buttons */
@@ -339,7 +332,7 @@ input, select, textarea {
     color: var(--white);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
     background: var(--primary-dark);
 }
 
@@ -348,7 +341,7 @@ input, select, textarea {
     color: var(--gray-700);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
     background: var(--gray-300);
 }
 
@@ -357,7 +350,7 @@ input, select, textarea {
     color: var(--white);
 }
 
-.btn-danger:hover {
+.btn-danger:hover:not(:disabled) {
     background: #c82333;
 }
 
@@ -387,6 +380,7 @@ input, select, textarea {
     border: 1px solid var(--gray-300);
     border-radius: var(--border-radius);
     font-size: 0.8125rem;
+    background: var(--white);
     transition: var(--transition);
 }
 
@@ -522,7 +516,10 @@ input, select, textarea {
 
 /* Table Container */
 .table-container {
+    position: relative;
     overflow-x: auto;
+    background: var(--white);
+    border-radius: var(--border-radius);
 }
 
 .data-table {
@@ -575,14 +572,18 @@ input, select, textarea {
     font-weight: 500;
     border-radius: 9999px;
     text-transform: capitalize;
+    background: var(--gray-200);
+    color: var(--gray-700);
 }
 
 .status-badge.planned { background: rgba(23, 162, 184, 0.1); color: var(--info); }
 .status-badge.ongoing { background: rgba(40, 167, 69, 0.1); color: var(--success); }
 .status-badge.completed { background: rgba(42, 95, 138, 0.1); color: var(--primary); }
-.status-badge.cancelled { background: rgba(220, 53, 69, 0.1); color: var(--danger); }
+.status-badge.cancelled,
+.status-badge.failed { background: rgba(220, 53, 69, 0.1); color: var(--danger); }
 .status-badge.confirmed { background: rgba(40, 167, 69, 0.1); color: var(--success); }
 .status-badge.pending { background: rgba(255, 193, 7, 0.1); color: #856404; }
+.status-badge.refunded { background: rgba(108, 117, 125, 0.15); color: var(--gray-700); }
 .status-badge.recorded { background: rgba(40, 167, 69, 0.1); color: var(--success); }
 
 /* Action Buttons */
@@ -935,21 +936,21 @@ input, select, textarea {
 /* Empty State */
 .empty-state {
     text-align: center;
-    padding: 3rem 2rem;
+    padding: 2.5rem 1.5rem;
     color: var(--gray-500);
 }
 
 .empty-state-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
+    font-size: 2.5rem;
+    margin-bottom: 0.75rem;
     opacity: 0.5;
 }
 
 .empty-state h4 {
-    font-size: 1.125rem;
+    font-size: 1.05rem;
     font-weight: 600;
     color: var(--gray-700);
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.375rem;
 }
 
 .empty-state p {
@@ -969,6 +970,7 @@ input, select, textarea {
     justify-content: center;
     z-index: 10;
     border-radius: var(--border-radius);
+    min-height: 120px;
 }
 
 .spinner {
@@ -1026,7 +1028,7 @@ input, select, textarea {
 
     .page-header {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
     }
 
     .filters-bar {
@@ -1043,8 +1045,8 @@ input, select, textarea {
     }
 
     .table-container {
-        margin: 0 -1rem;
-        width: calc(100% + 2rem);
+        margin: 0;
+        width: 100%;
     }
 
     .modal {

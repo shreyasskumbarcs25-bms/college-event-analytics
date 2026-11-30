@@ -1,13 +1,22 @@
-const { getPool, getDbStatus } = require('../config/db');
+const { getPool, ensureDbOrRespond } = require('../config/db');
 const { asyncHandler } = require('../middleware/errorHandler');
+const { ensureObjectBody, isPositiveInt, parseIdParam, sendValidationError } = require('../utils/validators');
+
+const OPTIONAL_STRING_LIMITS = {
+    address: { max: 200, label: 'Address' },
+    city: { max: 80, label: 'City' },
+    state: { max: 80, label: 'State' },
+    country: { max: 80, label: 'Country' },
+    postal_code: { max: 20, label: 'Postal code' }
+};
 
 function validateVenue(data, isUpdate = false) {
     const errors = [];
 
     if (!isUpdate || data.name !== undefined) {
-        if (!data.name || String(data.name).trim() === '') {
+        if (typeof data.name !== 'string' || data.name.trim() === '') {
             errors.push('Venue name is required');
-        } else if (String(data.name).trim().length > 120) {
+        } else if (data.name.trim().length > 120) {
             errors.push('Venue name cannot exceed 120 characters');
         }
     }
@@ -15,130 +24,80 @@ function validateVenue(data, isUpdate = false) {
     if (!isUpdate || data.capacity !== undefined) {
         if (data.capacity === undefined || data.capacity === null || data.capacity === '') {
             errors.push('Capacity is required');
-        } else {
-            const cap = Number(data.capacity);
-            if (!Number.isInteger(cap) || cap <= 0) {
-                errors.push('Capacity must be a positive integer');
-            }
+        } else if (!isPositiveInt(data.capacity)) {
+            errors.push('Capacity must be a positive integer');
         }
     }
 
-    if (data.address !== undefined && data.address !== null && String(data.address).trim().length > 200) {
-        errors.push('Address cannot exceed 200 characters');
-    }
-
-    if (data.city !== undefined && data.city !== null && String(data.city).trim().length > 80) {
-        errors.push('City cannot exceed 80 characters');
-    }
-
-    if (data.state !== undefined && data.state !== null && String(data.state).trim().length > 80) {
-        errors.push('State cannot exceed 80 characters');
-    }
-
-    if (data.country !== undefined && data.country !== null && String(data.country).trim().length > 80) {
-        errors.push('Country cannot exceed 80 characters');
-    }
-
-    if (data.postal_code !== undefined && data.postal_code !== null && String(data.postal_code).trim().length > 20) {
-        errors.push('Postal code cannot exceed 20 characters');
+    for (const [field, meta] of Object.entries(OPTIONAL_STRING_LIMITS)) {
+        if (data[field] !== undefined && data[field] !== null) {
+            if (typeof data[field] !== 'string') {
+                errors.push(`${meta.label} must be a string`);
+            } else if (data[field].trim().length > meta.max) {
+                errors.push(`${meta.label} cannot exceed ${meta.max} characters`);
+            }
+        }
     }
 
     return errors;
 }
 
 const getVenues = asyncHandler(async (req, res) => {
-    const dbStatus = getDbStatus();
-    if (!dbStatus.available) {
-        return res.status(503).json({
-            success: false,
-            message: 'Database connection unavailable',
-            error: 'Service temporarily unavailable'
-        });
-    }
+    if (!(await ensureDbOrRespond(res))) return;
 
-    try {
-        const pool = getPool();
-        const [rows] = await pool.execute(`
-            SELECT venue_id, name, address, capacity, city, state, country, postal_code
-            FROM venues
-            ORDER BY venue_id
-        `);
+    const pool = getPool();
+    const [rows] = await pool.execute(`
+        SELECT venue_id, name, address, capacity, city, state, country, postal_code
+        FROM venues
+        ORDER BY venue_id
+    `);
 
-        return res.status(200).json({
-            success: true,
-            message: 'Venues retrieved successfully',
-            data: rows
-        });
-    } catch (err) {
-        throw err;
-    }
+    return res.status(200).json({
+        success: true,
+        message: 'Venues retrieved successfully',
+        data: rows
+    });
 });
 
 const getVenueById = asyncHandler(async (req, res) => {
-    const dbStatus = getDbStatus();
-    if (!dbStatus.available) {
-        return res.status(503).json({
+    if (!(await ensureDbOrRespond(res))) return;
+
+    const id = parseIdParam(req.params.id, 'venue ID', res);
+    if (!id) return;
+
+    const pool = getPool();
+    const [rows] = await pool.execute(`
+        SELECT venue_id, name, address, capacity, city, state, country, postal_code
+        FROM venues
+        WHERE venue_id = ?
+    `, [id]);
+
+    if (rows.length === 0) {
+        return res.status(404).json({
             success: false,
-            message: 'Database connection unavailable',
-            error: 'Service temporarily unavailable'
+            message: 'Venue not found',
+            error: 'Not found'
         });
     }
 
-    const { id } = req.params;
-    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid venue ID',
-            error: 'Validation error'
-        });
-    }
-
-    try {
-        const pool = getPool();
-        const [rows] = await pool.execute(`
-            SELECT venue_id, name, address, capacity, city, state, country, postal_code
-            FROM venues
-            WHERE venue_id = ?
-        `, [id]);
-
-        if (rows.length === 0) {
-            return res.status(404).json({
-                success: false,
-                message: 'Venue not found',
-                error: 'Not found'
-            });
-        }
-
-        return res.status(200).json({
-            success: true,
-            message: 'Venue retrieved successfully',
-            data: rows[0]
-        });
-    } catch (err) {
-        throw err;
-    }
+    return res.status(200).json({
+        success: true,
+        message: 'Venue retrieved successfully',
+        data: rows[0]
+    });
 });
 
 const createVenue = asyncHandler(async (req, res) => {
-    const dbStatus = getDbStatus();
-    if (!dbStatus.available) {
-        return res.status(503).json({
-            success: false,
-            message: 'Database connection unavailable',
-            error: 'Service temporarily unavailable'
-        });
-    }
+    if (!(await ensureDbOrRespond(res))) return;
+    if (!ensureObjectBody(req, res)) return;
 
     const errors = validateVenue(req.body);
     if (errors.length > 0) {
-        return res.status(400).json({
-            success: false,
-            message: 'Validation failed',
-            error: errors.join(', ')
-        });
+        return sendValidationError(res, errors);
     }
 
     const { name, address, capacity, city, state, country, postal_code } = req.body;
+    const cleanOpt = (v) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
 
     try {
         const pool = getPool();
@@ -147,12 +106,12 @@ const createVenue = asyncHandler(async (req, res) => {
             VALUES (?, ?, ?, ?, ?, ?, ?)
         `, [
             name.trim(),
-            address ? address.trim() : null,
-            capacity,
-            city ? city.trim() : null,
-            state ? state.trim() : null,
-            country ? country.trim() : null,
-            postal_code ? postal_code.trim() : null
+            cleanOpt(address),
+            Number(String(capacity).trim()),
+            cleanOpt(city),
+            cleanOpt(state),
+            cleanOpt(country),
+            cleanOpt(postal_code)
         ]);
 
         const [rows] = await pool.execute(`
@@ -179,31 +138,15 @@ const createVenue = asyncHandler(async (req, res) => {
 });
 
 const updateVenue = asyncHandler(async (req, res) => {
-    const dbStatus = getDbStatus();
-    if (!dbStatus.available) {
-        return res.status(503).json({
-            success: false,
-            message: 'Database connection unavailable',
-            error: 'Service temporarily unavailable'
-        });
-    }
+    if (!(await ensureDbOrRespond(res))) return;
 
-    const { id } = req.params;
-    if (!Number.isInteger(Number(id)) || Number(id) <= 0) {
-        return res.status(400).json({
-            success: false,
-            message: 'Invalid venue ID',
-            error: 'Validation error'
-        });
-    }
+    const id = parseIdParam(req.params.id, 'venue ID', res);
+    if (!id) return;
+    if (!ensureObjectBody(req, res)) return;
 
     const errors = validateVenue(req.body, true);
     if (errors.length > 0) {
-        return res.status(400).json({
-            success: false,
-            message: 'Validation failed',
-            error: errors.join(', ')
-        });
+        return sendValidationError(res, errors);
     }
 
     const allowedFields = ['name', 'address', 'capacity', 'city', 'state', 'country', 'postal_code'];
@@ -213,45 +156,42 @@ const updateVenue = asyncHandler(async (req, res) => {
     for (const field of allowedFields) {
         if (req.body[field] !== undefined) {
             updates.push(`${field} = ?`);
-            if (field === 'address' || field === 'city' || field === 'state' || field === 'country' || field === 'postal_code') {
-                values.push(req.body[field] ? String(req.body[field]).trim() : null);
-            } else if (field === 'name') {
-                values.push(String(req.body[field]).trim());
+            if (field === 'name') {
+                values.push(req.body[field].trim());
+            } else if (field === 'capacity') {
+                values.push(Number(String(req.body[field]).trim()));
             } else {
-                values.push(req.body[field]);
+                const raw = req.body[field];
+                values.push(typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : null);
             }
         }
     }
 
     if (updates.length === 0) {
-        return res.status(400).json({
-            success: false,
-            message: 'No valid fields to update',
-            error: 'Validation error'
-        });
+        return sendValidationError(res, ['No valid fields to update']);
     }
 
     values.push(id);
 
     try {
         const pool = getPool();
-        await pool.execute(`
+        const [result] = await pool.execute(`
             UPDATE venues SET ${updates.join(', ')} WHERE venue_id = ?
         `, values);
 
-        const [rows] = await pool.execute(`
-            SELECT venue_id, name, address, capacity, city, state, country, postal_code
-            FROM venues
-            WHERE venue_id = ?
-        `, [id]);
-
-        if (rows.length === 0) {
+        if (result.affectedRows === 0) {
             return res.status(404).json({
                 success: false,
                 message: 'Venue not found',
                 error: 'Not found'
             });
         }
+
+        const [rows] = await pool.execute(`
+            SELECT venue_id, name, address, capacity, city, state, country, postal_code
+            FROM venues
+            WHERE venue_id = ?
+        `, [id]);
 
         return res.status(200).json({
             success: true,
@@ -270,9 +210,45 @@ const updateVenue = asyncHandler(async (req, res) => {
     }
 });
 
+const deleteVenue = asyncHandler(async (req, res) => {
+    if (!(await ensureDbOrRespond(res))) return;
+
+    const id = parseIdParam(req.params.id, 'venue ID', res);
+    if (!id) return;
+
+    try {
+        const pool = getPool();
+        const [result] = await pool.execute('DELETE FROM venues WHERE venue_id = ?', [id]);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'Venue not found',
+                error: 'Not found'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: 'Venue deleted successfully',
+            data: { venue_id: id }
+        });
+    } catch (err) {
+        if (err.code === 'ER_ROW_IS_REFERENCED_2') {
+            return res.status(409).json({
+                success: false,
+                message: 'Cannot delete venue. Venue is referenced by existing events.',
+                error: 'Foreign key constraint conflict'
+            });
+        }
+        throw err;
+    }
+});
+
 module.exports = {
     getVenues,
     getVenueById,
     createVenue,
-    updateVenue
+    updateVenue,
+    deleteVenue
 };

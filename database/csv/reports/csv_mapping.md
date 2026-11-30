@@ -59,7 +59,7 @@ This document maps the 7 source CSV files from the Event Management Sample Datab
 | Destination Column | Source Column | Transformation |
 |---|---|---|
 | event_id | id | Direct copy (preserve original IDs 1-10) |
-| title | title | Direct copy |
+| title | title | Direct copy; duplicate titles are disambiguated with the event year |
 | description | description | Direct copy |
 | start_time | start_time | Direct copy (datetime) |
 | end_time | end_time | Direct copy (datetime) |

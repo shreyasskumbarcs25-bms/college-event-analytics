@@ -44,7 +44,7 @@ SELECT
 FROM `events` e
 LEFT JOIN `venues` v ON e.`venue_id` = v.`venue_id`
 LEFT JOIN `tickets` t ON e.`event_id` = t.`event_id`
-LEFT JOIN `registrations` r ON t.`ticket_id` = r.`ticket_id`
+LEFT JOIN `registrations` r ON t.`ticket_id` = r.`ticket_id` AND r.`status` = 'confirmed'
 LEFT JOIN `attendance` a ON r.`registration_id` = a.`registration_id`
 GROUP BY 
     e.`event_id`, e.`title`, e.`start_time`, e.`end_time`, e.`status`,
@@ -74,7 +74,7 @@ SELECT
     ) AS `participation_rate_percentage`
 FROM `departments` d
 LEFT JOIN `students` s ON d.`department_id` = s.`department_id`
-LEFT JOIN `registrations` r ON s.`student_id` = r.`student_id`
+LEFT JOIN `registrations` r ON s.`student_id` = r.`student_id` AND r.`status` = 'confirmed'
 GROUP BY 
     d.`department_id`, d.`department_name`, d.`department_code`;
 
@@ -99,12 +99,10 @@ SELECT
     COUNT(CASE WHEN p.`status` = 'completed' THEN p.`payment_id` END) AS `completed_payments`,
     COUNT(p.`payment_id`) AS `total_payments`,
     ROUND(AVG(CASE WHEN p.`status` = 'completed' THEN p.`amount` END), 2) AS `average_completed_payment`,
-    COALESCE(SUM(p.`amount`), 0) AS `total_recorded_amount`,
-    -- Successful payment amount (based on 'completed' status from actual dataset)
-    COALESCE(SUM(CASE WHEN p.`status` = 'completed' THEN p.`amount` ELSE 0 END), 0) AS `successful_payment_amount`
+    COALESCE(SUM(p.`amount`), 0) AS `total_recorded_amount`
 FROM `events` e
 LEFT JOIN `tickets` t ON e.`event_id` = t.`event_id`
-LEFT JOIN `registrations` r ON t.`ticket_id` = r.`ticket_id`
+LEFT JOIN `registrations` r ON t.`ticket_id` = r.`ticket_id` AND r.`status` = 'confirmed'
 LEFT JOIN `payments` p ON r.`registration_id` = p.`registration_id`
 GROUP BY 
     e.`event_id`, e.`title`, e.`start_time`, e.`end_time`;
@@ -137,7 +135,7 @@ SELECT
 FROM `events` e
 LEFT JOIN `venues` v ON e.`venue_id` = v.`venue_id`
 LEFT JOIN `tickets` t ON e.`event_id` = t.`event_id`
-LEFT JOIN `registrations` r ON t.`ticket_id` = r.`ticket_id`
+LEFT JOIN `registrations` r ON t.`ticket_id` = r.`ticket_id` AND r.`status` = 'confirmed'
 GROUP BY 
     e.`event_id`, e.`title`, e.`start_time`, e.`end_time`, e.`status`,
     v.`name`, v.`city`;
@@ -172,7 +170,7 @@ SELECT
     COUNT(DISTINCT CASE WHEN a.`attendance_id` IS NOT NULL THEN t.`event_id` END) AS `events_attended`
 FROM `students` s
 LEFT JOIN `departments` d ON s.`department_id` = d.`department_id`
-LEFT JOIN `registrations` r ON s.`student_id` = r.`student_id`
+LEFT JOIN `registrations` r ON s.`student_id` = r.`student_id` AND r.`status` = 'confirmed'
 LEFT JOIN `tickets` t ON r.`ticket_id` = t.`ticket_id`
 LEFT JOIN `attendance` a ON r.`registration_id` = a.`registration_id`
 LEFT JOIN `payments` p ON r.`registration_id` = p.`registration_id` AND p.`status` = 'completed'
@@ -215,7 +213,7 @@ LEFT JOIN (
         COUNT(r.`registration_id`) AS `registration_count`,
         COUNT(a.`attendance_id`) AS `attendance_count`
     FROM `tickets` t
-    LEFT JOIN `registrations` r ON t.`ticket_id` = r.`ticket_id`
+    LEFT JOIN `registrations` r ON t.`ticket_id` = r.`ticket_id` AND r.`status` = 'confirmed'
     LEFT JOIN `attendance` a ON r.`registration_id` = a.`registration_id`
     GROUP BY t.`event_id`
 ) event_stats ON e.`event_id` = event_stats.`event_id`
@@ -257,11 +255,11 @@ GROUP BY
 -- 2. Views avoid ORDER BY (let consumers sort as needed)
 -- 3. Division operations use NULLIF to prevent division-by-zero errors
 -- 4. COALESCE used for SUM to return 0 instead of NULL
--- 4. Views reference actual table/column names from schema.sql
--- 5. Views are designed for read-only analytical access
--- 6. JOINs are carefully chosen (LEFT JOIN to preserve all base entities)
--- 7. COUNT(DISTINCT ...) used where unique entity counts are needed
--- 8. Aggregate functions properly grouped by all non-aggregated columns
+-- 5. Views reference actual table/column names from schema.sql
+-- 6. Views are designed for read-only analytical access
+-- 7. JOINs are carefully chosen (LEFT JOIN to preserve all base entities)
+-- 8. COUNT(DISTINCT ...) used where unique entity counts are needed
+-- 9. Aggregate functions properly grouped by all non-aggregated columns
 -- 
 -- To drop all views: 
 -- DROP VIEW IF EXISTS vw_event_participation, vw_department_participation, 
@@ -271,5 +269,5 @@ GROUP BY
 -- To refresh views after data changes, they auto-reflect latest data
 -- (Views are virtual tables, not materialized)
 -- 
--- For MySQL 5.7 compatibility: Replace CASE expressions with IF() if needed
+-- Note: MySQL 8.0.16+ is required for CHECK constraint enforcement in schema.sql.
 -- ============================================================================

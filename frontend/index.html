@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>College Event Registration & Participation Analytics System</title>
+    <title>College Event Registration &amp; Participation Analytics System</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -11,45 +11,69 @@
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
                 <div class="logo">
-                    <span class="logo-icon">🎓</span>
+                    <span class="logo-icon" aria-hidden="true">🎓</span>
                     <span class="logo-text">College Events</span>
                 </div>
             </div>
-            <nav class="sidebar-nav">
+            <nav class="sidebar-nav" aria-label="Main navigation">
                 <ul class="nav-list">
                     <li class="nav-item">
-                        <a href="#" class="nav-link active" data-page="dashboard">
-                            <span class="nav-icon">📊</span>
+                        <a href="#dashboard" class="nav-link active" data-page="dashboard">
+                            <span class="nav-icon" aria-hidden="true">📊</span>
                             <span class="nav-label">Dashboard</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link" data-page="events">
-                            <span class="nav-icon">📅</span>
+                        <a href="#events" class="nav-link" data-page="events">
+                            <span class="nav-icon" aria-hidden="true">📅</span>
                             <span class="nav-label">Events</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link" data-page="students">
-                            <span class="nav-icon">👥</span>
+                        <a href="#tickets" class="nav-link" data-page="tickets">
+                            <span class="nav-icon" aria-hidden="true">🎟️</span>
+                            <span class="nav-label">Tickets</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#venues" class="nav-link" data-page="venues">
+                            <span class="nav-icon" aria-hidden="true">🏛️</span>
+                            <span class="nav-label">Venues</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#departments" class="nav-link" data-page="departments">
+                            <span class="nav-icon" aria-hidden="true">🏫</span>
+                            <span class="nav-label">Departments</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#students" class="nav-link" data-page="students">
+                            <span class="nav-icon" aria-hidden="true">👥</span>
                             <span class="nav-label">Students</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link" data-page="registrations">
-                            <span class="nav-icon">📝</span>
+                        <a href="#registrations" class="nav-link" data-page="registrations">
+                            <span class="nav-icon" aria-hidden="true">📝</span>
                             <span class="nav-label">Registrations</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link" data-page="attendance">
-                            <span class="nav-icon">✅</span>
+                        <a href="#attendance" class="nav-link" data-page="attendance">
+                            <span class="nav-icon" aria-hidden="true">✅</span>
                             <span class="nav-label">Attendance</span>
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a href="#" class="nav-link" data-page="analytics">
-                            <span class="nav-icon">📈</span>
+                        <a href="#payments" class="nav-link" data-page="payments">
+                            <span class="nav-icon" aria-hidden="true">💳</span>
+                            <span class="nav-label">Payments</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#analytics" class="nav-link" data-page="analytics">
+                            <span class="nav-icon" aria-hidden="true">📈</span>
                             <span class="nav-label">Analytics</span>
                         </a>
                     </li>
@@ -57,8 +81,8 @@
             </nav>
             <div class="sidebar-footer">
                 <div class="db-status" id="dbStatus">
-                    <span class="status-indicator offline"></span>
-                    <span class="status-text">Database Offline</span>
+                    <span class="status-indicator offline" aria-hidden="true"></span>
+                    <span class="status-text">Checking Database...</span>
                 </div>
                 <div class="app-version">v1.0.0</div>
             </div>
@@ -66,8 +90,8 @@
 
         <div class="main-wrapper">
             <header class="top-header">
-                <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
-                    <span class="hamburger"></span>
+                <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+                    <span class="hamburger" aria-hidden="true"></span>
                 </button>
                 <div class="header-content">
                     <h1 class="page-title" id="pageTitle">Dashboard</h1>
@@ -83,35 +107,35 @@
                 <section class="page" id="page-dashboard">
                     <div class="stats-grid" id="statsGrid">
                         <div class="stat-card">
-                            <div class="stat-icon students">👥</div>
+                            <div class="stat-icon students" aria-hidden="true">👥</div>
                             <div class="stat-content">
                                 <div class="stat-value" id="statStudents">—</div>
                                 <div class="stat-label">Total Students</div>
                             </div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-icon events">📅</div>
+                            <div class="stat-icon events" aria-hidden="true">📅</div>
                             <div class="stat-content">
                                 <div class="stat-value" id="statEvents">—</div>
                                 <div class="stat-label">Total Events</div>
                             </div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-icon registrations">📝</div>
+                            <div class="stat-icon registrations" aria-hidden="true">📝</div>
                             <div class="stat-content">
                                 <div class="stat-value" id="statRegistrations">—</div>
-                                <div class="stat-label">Total Registrations</div>
+                                <div class="stat-label">Active Registrations</div>
                             </div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-icon attendance">✅</div>
+                            <div class="stat-icon attendance" aria-hidden="true">✅</div>
                             <div class="stat-content">
                                 <div class="stat-value" id="statAttendance">—</div>
                                 <div class="stat-label">Total Attendance</div>
                             </div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-icon revenue">💰</div>
+                            <div class="stat-icon revenue" aria-hidden="true">💰</div>
                             <div class="stat-content">
                                 <div class="stat-value" id="statRevenue">—</div>
                                 <div class="stat-label">Total Revenue</div>
@@ -123,9 +147,9 @@
                         <div class="dashboard-card">
                             <div class="card-header">
                                 <h3>Recent Events</h3>
-                                <a href="#" class="view-all" data-page="events">View All</a>
+                                <a href="#events" class="view-all" data-page="events">View All</a>
                             </div>
-                            <div class="table-container">
+                            <div class="table-container" id="recentEventsContainer">
                                 <table class="data-table" id="recentEventsTable">
                                     <thead>
                                         <tr>
@@ -143,9 +167,9 @@
                         <div class="dashboard-card">
                             <div class="card-header">
                                 <h3>Popular Events</h3>
-                                <a href="#" class="view-all" data-page="analytics">View All</a>
+                                <a href="#analytics" class="view-all" data-page="analytics">View All</a>
                             </div>
-                            <div class="table-container">
+                            <div class="table-container" id="popularEventsContainer">
                                 <table class="data-table" id="popularEventsTable">
                                     <thead>
                                         <tr>
@@ -165,7 +189,7 @@
                             <div class="card-header">
                                 <h3>Department Participation</h3>
                             </div>
-                            <div class="table-container">
+                            <div class="table-container" id="deptParticipationContainer">
                                 <table class="data-table" id="deptParticipationTable">
                                     <thead>
                                         <tr>
@@ -181,12 +205,12 @@
                         </div>
                     </div>
 
-                    <div class="offline-notice" id="offlineNotice">
-                        <div class="notice-icon">ℹ️</div>
+                    <div class="offline-notice hidden" id="offlineNotice">
+                        <div class="notice-icon" aria-hidden="true">ℹ️</div>
                         <div class="notice-content">
-                            <h4>Database Connection Not Configured</h4>
-                            <p>MySQL connectivity has not been configured yet. Live data from the database is currently unavailable. The dashboard shows placeholder values. Configure the database connection in <code>.env</code> and enable live API mode to load real statistics.</p>
-                            <button class="btn btn-primary" id="checkDbBtn">Check Database Status</button>
+                            <h4>Database Connection Unavailable</h4>
+                            <p>The backend cannot currently reach the MySQL database. Placeholder values are shown until the database service is running and reachable.</p>
+                            <button type="button" class="btn btn-primary" id="checkDbBtn">Check Database Status</button>
                         </div>
                     </div>
                 </section>
@@ -194,27 +218,22 @@
                 <!-- Events Page -->
                 <section class="page hidden" id="page-events">
                     <div class="page-header">
-                        <div>
-                            <h2>Events Management</h2>
-                            <p>Manage college events, venues, and ticket categories</p>
+                        <div class="filters-bar">
+                            <input type="text" class="search-input" id="eventsSearch" placeholder="Search events..." aria-label="Search events">
+                            <select class="filter-select" id="eventsStatusFilter" aria-label="Filter events by status">
+                                <option value="">All Statuses</option>
+                                <option value="planned">Planned</option>
+                                <option value="ongoing">Ongoing</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
                         </div>
-                        <button class="btn btn-primary" id="addEventBtn">
-                            <span class="btn-icon">➕</span> Add Event
+                        <button type="button" class="btn btn-primary" id="addEventBtn">
+                            <span class="btn-icon" aria-hidden="true">➕</span> Add Event
                         </button>
                     </div>
 
-                    <div class="filters-bar">
-                        <input type="text" class="search-input" id="eventsSearch" placeholder="Search events...">
-                        <select class="filter-select" id="eventsStatusFilter">
-                            <option value="">All Statuses</option>
-                            <option value="planned">Planned</option>
-                            <option value="ongoing">Ongoing</option>
-                            <option value="completed">Completed</option>
-                            <option value="cancelled">Cancelled</option>
-                        </select>
-                    </div>
-
-                    <div class="table-container">
+                    <div class="table-container" id="eventsTableContainer">
                         <table class="data-table" id="eventsTable">
                             <thead>
                                 <tr>
@@ -235,26 +254,113 @@
                     <div class="pagination" id="eventsPagination"></div>
                 </section>
 
-                <!-- Students Page -->
-                <section class="page hidden" id="page-students">
+                <!-- Tickets Page -->
+                <section class="page hidden" id="page-tickets">
                     <div class="page-header">
-                        <div>
-                            <h2>Student Management</h2>
-                            <p>Manage student profiles and department assignments</p>
+                        <div class="filters-bar">
+                            <input type="text" class="search-input" id="ticketsSearch" placeholder="Search tickets or events..." aria-label="Search tickets">
+                            <select class="filter-select" id="ticketsEventFilter" aria-label="Filter tickets by event">
+                                <option value="">All Events</option>
+                            </select>
                         </div>
-                        <button class="btn btn-primary" id="addStudentBtn">
-                            <span class="btn-icon">➕</span> Add Student
+                        <button type="button" class="btn btn-primary" id="addTicketBtn">
+                            <span class="btn-icon" aria-hidden="true">➕</span> Add Ticket
                         </button>
                     </div>
 
-                    <div class="filters-bar">
-                        <input type="text" class="search-input" id="studentsSearch" placeholder="Search by name or email...">
-                        <select class="filter-select" id="studentsDeptFilter">
-                            <option value="">All Departments</option>
-                        </select>
+                    <div class="table-container" id="ticketsTableContainer">
+                        <table class="data-table" id="ticketsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Event</th>
+                                    <th>Ticket Name</th>
+                                    <th>Price</th>
+                                    <th>Available</th>
+                                    <th>Sale Window</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ticketsTableBody"></tbody>
+                        </table>
                     </div>
 
-                    <div class="table-container">
+                    <div class="pagination" id="ticketsPagination"></div>
+                </section>
+
+                <!-- Venues Page -->
+                <section class="page hidden" id="page-venues">
+                    <div class="page-header">
+                        <div class="filters-bar">
+                            <input type="text" class="search-input" id="venuesSearch" placeholder="Search venues or cities..." aria-label="Search venues">
+                        </div>
+                        <button type="button" class="btn btn-primary" id="addVenueBtn">
+                            <span class="btn-icon" aria-hidden="true">➕</span> Add Venue
+                        </button>
+                    </div>
+
+                    <div class="table-container" id="venuesTableContainer">
+                        <table class="data-table" id="venuesTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>City</th>
+                                    <th>Address</th>
+                                    <th>Capacity</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="venuesTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination" id="venuesPagination"></div>
+                </section>
+
+                <!-- Departments Page -->
+                <section class="page hidden" id="page-departments">
+                    <div class="page-header">
+                        <div class="filters-bar">
+                            <input type="text" class="search-input" id="departmentsSearch" placeholder="Search departments..." aria-label="Search departments">
+                        </div>
+                        <button type="button" class="btn btn-primary" id="addDepartmentBtn">
+                            <span class="btn-icon" aria-hidden="true">➕</span> Add Department
+                        </button>
+                    </div>
+
+                    <div class="table-container" id="departmentsTableContainer">
+                        <table class="data-table" id="departmentsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Department Name</th>
+                                    <th>Code</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="departmentsTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination" id="departmentsPagination"></div>
+                </section>
+
+                <!-- Students Page -->
+                <section class="page hidden" id="page-students">
+                    <div class="page-header">
+                        <div class="filters-bar">
+                            <input type="text" class="search-input" id="studentsSearch" placeholder="Search by name or email..." aria-label="Search students">
+                            <select class="filter-select" id="studentsDeptFilter" aria-label="Filter students by department">
+                                <option value="">All Departments</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="addStudentBtn">
+                            <span class="btn-icon" aria-hidden="true">➕</span> Add Student
+                        </button>
+                    </div>
+
+                    <div class="table-container" id="studentsTableContainer">
                         <table class="data-table" id="studentsTable">
                             <thead>
                                 <tr>
@@ -277,29 +383,24 @@
                 <!-- Registrations Page -->
                 <section class="page hidden" id="page-registrations">
                     <div class="page-header">
-                        <div>
-                            <h2>Registration Management</h2>
-                            <p>View and manage student event registrations</p>
+                        <div class="filters-bar">
+                            <input type="text" class="search-input" id="registrationsSearch" placeholder="Search by student name or email..." aria-label="Search registrations">
+                            <select class="filter-select" id="registrationsEventFilter" aria-label="Filter registrations by event">
+                                <option value="">All Events</option>
+                            </select>
+                            <select class="filter-select" id="registrationsStatusFilter" aria-label="Filter registrations by status">
+                                <option value="">All Statuses</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="pending">Pending</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
                         </div>
-                        <button class="btn btn-primary" id="addRegistrationBtn">
-                            <span class="btn-icon">➕</span> New Registration
+                        <button type="button" class="btn btn-primary" id="addRegistrationBtn">
+                            <span class="btn-icon" aria-hidden="true">➕</span> New Registration
                         </button>
                     </div>
 
-                    <div class="filters-bar">
-                        <input type="text" class="search-input" id="registrationsSearch" placeholder="Search by student name...">
-                        <select class="filter-select" id="registrationsEventFilter">
-                            <option value="">All Events</option>
-                        </select>
-                        <select class="filter-select" id="registrationsStatusFilter">
-                            <option value="">All Statuses</option>
-                            <option value="confirmed">Confirmed</option>
-                            <option value="pending">Pending</option>
-                            <option value="cancelled">Cancelled</option>
-                        </select>
-                    </div>
-
-                    <div class="table-container">
+                    <div class="table-container" id="registrationsTableContainer">
                         <table class="data-table" id="registrationsTable">
                             <thead>
                                 <tr>
@@ -322,23 +423,18 @@
                 <!-- Attendance Page -->
                 <section class="page hidden" id="page-attendance">
                     <div class="page-header">
-                        <div>
-                            <h2>Attendance Management</h2>
-                            <p>Record and manage event attendance</p>
+                        <div class="filters-bar">
+                            <input type="text" class="search-input" id="attendanceSearch" placeholder="Search by student name..." aria-label="Search attendance">
+                            <select class="filter-select" id="attendanceEventFilter" aria-label="Filter attendance by event">
+                                <option value="">All Events</option>
+                            </select>
                         </div>
-                        <button class="btn btn-primary" id="addAttendanceBtn">
-                            <span class="btn-icon">➕</span> Mark Attendance
+                        <button type="button" class="btn btn-primary" id="addAttendanceBtn">
+                            <span class="btn-icon" aria-hidden="true">➕</span> Mark Attendance
                         </button>
                     </div>
 
-                    <div class="filters-bar">
-                        <input type="text" class="search-input" id="attendanceSearch" placeholder="Search by student name...">
-                        <select class="filter-select" id="attendanceEventFilter">
-                            <option value="">All Events</option>
-                        </select>
-                    </div>
-
-                    <div class="table-container">
+                    <div class="table-container" id="attendanceTableContainer">
                         <table class="data-table" id="attendanceTable">
                             <thead>
                                 <tr>
@@ -357,14 +453,50 @@
                     <div class="pagination" id="attendancePagination"></div>
                 </section>
 
-                <!-- Analytics Page -->
-                <section class="page hidden" id="page-analytics">
+                <!-- Payments Page -->
+                <section class="page hidden" id="page-payments">
                     <div class="page-header">
-                        <h2>Analytics & Reports</h2>
-                        <p>Insights on participation, attendance, and revenue</p>
+                        <div class="filters-bar">
+                            <input type="text" class="search-input" id="paymentsSearch" placeholder="Search student, event, or reference..." aria-label="Search payments">
+                            <select class="filter-select" id="paymentsStatusFilter" aria-label="Filter payments by status">
+                                <option value="">All Statuses</option>
+                                <option value="completed">Completed</option>
+                                <option value="pending">Pending</option>
+                                <option value="failed">Failed</option>
+                                <option value="refunded">Refunded</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="addPaymentBtn">
+                            <span class="btn-icon" aria-hidden="true">➕</span> Record Payment
+                        </button>
                     </div>
 
-                    <div class="analytics-grid">
+                    <div class="table-container" id="paymentsTableContainer">
+                        <table class="data-table" id="paymentsTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Reg #</th>
+                                    <th>Student</th>
+                                    <th>Event</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Reference</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paymentsTableBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="pagination" id="paymentsPagination"></div>
+                </section>
+
+                <!-- Analytics Page -->
+                <section class="page hidden" id="page-analytics">
+                    <div class="analytics-grid" id="analyticsGrid">
                         <div class="analytics-card">
                             <h3>Department Participation</h3>
                             <div class="table-container">
@@ -457,10 +589,10 @@
         <!-- Modals -->
         <div class="modal-overlay hidden" id="modalOverlay"></div>
 
-        <div class="modal hidden" id="eventModal">
+        <div class="modal hidden" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
             <div class="modal-header">
                 <h3 id="eventModalTitle">Add Event</h3>
-                <button class="modal-close" id="eventModalClose">&times;</button>
+                <button type="button" class="modal-close" id="eventModalClose" aria-label="Close modal">&times;</button>
             </div>
             <form class="modal-form" id="eventForm">
                 <input type="hidden" name="event_id" id="eventId">
@@ -518,10 +650,130 @@
             </form>
         </div>
 
-        <div class="modal hidden" id="studentModal">
+        <div class="modal hidden" id="ticketModal" role="dialog" aria-modal="true" aria-labelledby="ticketModalTitle">
+            <div class="modal-header">
+                <h3 id="ticketModalTitle">Add Ticket</h3>
+                <button type="button" class="modal-close" id="ticketModalClose" aria-label="Close modal">&times;</button>
+            </div>
+            <form class="modal-form" id="ticketForm">
+                <input type="hidden" name="ticket_id" id="ticketId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="ticketEvent">Event *</label>
+                        <select name="event_id" id="ticketEvent" required>
+                            <option value="">Select Event</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ticketName">Ticket Name *</label>
+                        <input type="text" name="name" id="ticketName" required maxlength="60">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="ticketPrice">Price *</label>
+                        <input type="number" name="price" id="ticketPrice" required min="0" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="ticketQuantity">Quantity Available *</label>
+                        <input type="number" name="quantity_available" id="ticketQuantity" required min="0" step="1">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="ticketSaleStart">Sale Start</label>
+                        <input type="datetime-local" name="sale_start" id="ticketSaleStart">
+                    </div>
+                    <div class="form-group">
+                        <label for="ticketSaleEnd">Sale End</label>
+                        <input type="datetime-local" name="sale_end" id="ticketSaleEnd">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="ticketModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Ticket</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal hidden" id="venueModal" role="dialog" aria-modal="true" aria-labelledby="venueModalTitle">
+            <div class="modal-header">
+                <h3 id="venueModalTitle">Add Venue</h3>
+                <button type="button" class="modal-close" id="venueModalClose" aria-label="Close modal">&times;</button>
+            </div>
+            <form class="modal-form" id="venueForm">
+                <input type="hidden" name="venue_id" id="venueId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="venueName">Venue Name *</label>
+                        <input type="text" name="name" id="venueName" required maxlength="120">
+                    </div>
+                    <div class="form-group">
+                        <label for="venueCapacity">Capacity *</label>
+                        <input type="number" name="capacity" id="venueCapacity" required min="1" step="1">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="venueAddress">Address</label>
+                        <input type="text" name="address" id="venueAddress" maxlength="200">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="venueCity">City</label>
+                        <input type="text" name="city" id="venueCity" maxlength="80">
+                    </div>
+                    <div class="form-group">
+                        <label for="venueState">State</label>
+                        <input type="text" name="state" id="venueState" maxlength="80">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="venueCountry">Country</label>
+                        <input type="text" name="country" id="venueCountry" maxlength="80">
+                    </div>
+                    <div class="form-group">
+                        <label for="venuePostalCode">Postal Code</label>
+                        <input type="text" name="postal_code" id="venuePostalCode" maxlength="20">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="venueModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Venue</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal hidden" id="departmentModal" role="dialog" aria-modal="true" aria-labelledby="departmentModalTitle">
+            <div class="modal-header">
+                <h3 id="departmentModalTitle">Add Department</h3>
+                <button type="button" class="modal-close" id="departmentModalClose" aria-label="Close modal">&times;</button>
+            </div>
+            <form class="modal-form" id="departmentForm">
+                <input type="hidden" name="department_id" id="departmentId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="departmentName">Department Name *</label>
+                        <input type="text" name="department_name" id="departmentName" required maxlength="100">
+                    </div>
+                    <div class="form-group">
+                        <label for="departmentCode">Department Code *</label>
+                        <input type="text" name="department_code" id="departmentCode" required maxlength="12">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="departmentModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Department</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal hidden" id="studentModal" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
             <div class="modal-header">
                 <h3 id="studentModalTitle">Add Student</h3>
-                <button class="modal-close" id="studentModalClose">&times;</button>
+                <button type="button" class="modal-close" id="studentModalClose" aria-label="Close modal">&times;</button>
             </div>
             <form class="modal-form" id="studentForm">
                 <input type="hidden" name="student_id" id="studentId">
@@ -544,7 +796,7 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label for="studentPhone">Phone</label>
-                        <input type="text" name="phone" id="studentPhone" maxlength="30">
+                        <input type="tel" name="phone" id="studentPhone" maxlength="30" placeholder="+1 555-0100">
                     </div>
                 </div>
                 <div class="form-row">
@@ -572,12 +824,13 @@
             </form>
         </div>
 
-        <div class="modal hidden" id="registrationModal">
+        <div class="modal hidden" id="registrationModal" role="dialog" aria-modal="true" aria-labelledby="registrationModalTitle">
             <div class="modal-header">
                 <h3 id="registrationModalTitle">New Registration</h3>
-                <button class="modal-close" id="registrationModalClose">&times;</button>
+                <button type="button" class="modal-close" id="registrationModalClose" aria-label="Close modal">&times;</button>
             </div>
             <form class="modal-form" id="registrationForm">
+                <input type="hidden" name="registration_id" id="registrationId">
                 <div class="form-row">
                     <div class="form-group">
                         <label for="regStudent">Student *</label>
@@ -610,17 +863,18 @@
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-secondary" id="registrationModalCancel">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Create Registration</button>
+                    <button type="submit" class="btn btn-primary">Save Registration</button>
                 </div>
             </form>
         </div>
 
-        <div class="modal hidden" id="attendanceModal">
+        <div class="modal hidden" id="attendanceModal" role="dialog" aria-modal="true" aria-labelledby="attendanceModalTitle">
             <div class="modal-header">
                 <h3 id="attendanceModalTitle">Mark Attendance</h3>
-                <button class="modal-close" id="attendanceModalClose">&times;</button>
+                <button type="button" class="modal-close" id="attendanceModalClose" aria-label="Close modal">&times;</button>
             </div>
             <form class="modal-form" id="attendanceForm">
+                <input type="hidden" name="attendance_id" id="attendanceId">
                 <div class="form-row">
                     <div class="form-group">
                         <label for="attRegistration">Registration *</label>
@@ -643,15 +897,76 @@
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn btn-secondary" id="attendanceModalCancel">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Record Attendance</button>
+                    <button type="submit" class="btn btn-primary">Save Attendance</button>
                 </div>
             </form>
         </div>
 
-        <div class="modal hidden" id="confirmModal">
+        <div class="modal hidden" id="paymentModal" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
             <div class="modal-header">
-                <h3>Confirm Action</h3>
-                <button class="modal-close" id="confirmModalClose">&times;</button>
+                <h3 id="paymentModalTitle">Record Payment</h3>
+                <button type="button" class="modal-close" id="paymentModalClose" aria-label="Close modal">&times;</button>
+            </div>
+            <form class="modal-form" id="paymentForm">
+                <input type="hidden" name="payment_id" id="paymentId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="payRegistration">Registration *</label>
+                        <select name="registration_id" id="payRegistration" required>
+                            <option value="">Select Registration</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="payAmount">Amount *</label>
+                        <input type="number" name="amount" id="payAmount" required min="0" step="0.01">
+                    </div>
+                    <div class="form-group">
+                        <label for="payMethod">Payment Method</label>
+                        <select name="payment_method" id="payMethod">
+                            <option value="card">Card</option>
+                            <option value="upi">UPI</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="paypal">PayPal</option>
+                            <option value="invoice">Invoice</option>
+                            <option value="cash">Cash</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="payTime">Payment Time</label>
+                        <input type="datetime-local" name="payment_time" id="payTime">
+                    </div>
+                    <div class="form-group">
+                        <label for="payStatus">Status</label>
+                        <select name="status" id="payStatus">
+                            <option value="completed">Completed</option>
+                            <option value="pending">Pending</option>
+                            <option value="failed">Failed</option>
+                            <option value="refunded">Refunded</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="payTxRef">Transaction Reference</label>
+                        <input type="text" name="transaction_reference" id="payTxRef" maxlength="100" placeholder="e.g., TX-123456">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="paymentModalCancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Payment</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="modal hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+            <div class="modal-header">
+                <h3 id="confirmModalTitle">Confirm Action</h3>
+                <button type="button" class="modal-close" id="confirmModalClose" aria-label="Close modal">&times;</button>
             </div>
             <div class="modal-body">
                 <p id="confirmMessage">Are you sure you want to proceed?</p>

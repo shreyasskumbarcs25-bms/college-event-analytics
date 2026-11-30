@@ -55,7 +55,7 @@ Total source records: ~4,021 across 33 tables (7 used for this project)
 | organizer_id | integer | 0 | - | References users.id (1-80) |
 | start_time | datetime | 0 | - | |
 | status | string | 0 | 1 | All "completed" |
-| title | string | 0 | 2 | Some duplicate titles |
+| title | string | 0 | 0 | Unique; duplicate source titles disambiguated with the event year in ETL |
 | venue_id | integer | 0 | - | References venues.id (1-25) |
 
 ### tickets.csv (10 records)
@@ -92,7 +92,7 @@ Total source records: ~4,021 across 33 tables (7 used for this project)
 | Column | Type | Nulls | Unique | Notes |
 |---|---|---|---|---|
 | id | integer | 0 | 1000 | Primary key, sequential 1-1000 |
-| amount | decimal | 0 | - | Matches ticket prices (99, 199, 299, 599) |
+| amount | decimal | 0 | - | Ticket list price minus any applied coupon discount (5/10/15/20); 100 of 1,000 payments differ from the list price |
 | payment_method | string | 0 | 4 | "card", "invoice", "bank_transfer" |
 | payment_time | datetime | 0 | - | |
 | registration_id | integer | 0 | 1000 | References registrations.id, all unique |
